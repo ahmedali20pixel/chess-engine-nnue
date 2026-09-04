@@ -1119,8 +1119,9 @@ numba (a fixed-size table), which is a different project than a port.
   repetition detection is the first V9.1 candidate. Verification sign-off: the
   5,000-game differential gate (biased random games vs python-chess, core hash
   7207493b) passed with **641,556 plies checked**, 2 h 55 m. Freeze follows. Stockfish
-  placement (UCI_Elo cap, no depth cap, clock/30 per move): 1800 set 8/12 played, all
-  won so far; 2100 and 2400 queued on the frozen build. Queued candidates for V9.1, one
+  placement (UCI_Elo cap, no depth cap, clock/30 per move): vs 1800 **+11 =1 -0
+  (95.8%)** at the real clock, both colours; 2100 and 2400 queued on the frozen build
+  with the opening book. Queued candidates for V9.1, one
   paired arena each: in-tree repetition detection, soft/hard time extension (1.5x when
   the best move changed or the score dropped), TT 2^22.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
