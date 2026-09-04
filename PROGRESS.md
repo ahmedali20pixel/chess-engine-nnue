@@ -1072,13 +1072,31 @@ think: peak RSS 528 MB, TT cleared once at the 1M cap (ponder searches reach dep
 which is open on both engines and is now marked so; tactical suite **8/8**.
 Provisional arena (the Integration-stage port, before the throughput steps) vs V7,
 24 games at halved clock: **+15 =6 -3 (75%)**, shards 3-2-1 / 4-1-1 / 4-1-1 / 4-2-0,
-no timeouts. The release arena on `cand_bb2` (final code) is the deciding one.
+no timeouts. **Release arena, `cand_bb2` (final code) vs V7, 24 games at halved
+clock: +14 =9 -1 (77%)**, shards 3-3-0 / 3-2-1 / 4-2-0 / 4-2-0, terminations
+checkmate/threefold only. Decision rule (neutral-or-better, zero flags/crashes/
+illegal, corpus clean) met: **the bitboard engine is the champion**. Live `agent.py`
+now imports `engine_bb.agent_entry`; frozen as V8 (below). No upload yet -- the
+final build ships once the eval track and the clock retest have their verdicts.
 
 Roles deferred by evidence, not forgotten: the Clock role's low-clock reserve was
 rejected at the real control yesterday (+3 =0 -7) and the depth jump does not change
 the trade-off it lost on; the Eval role's relabelling was shown pointless (labels
 already deep-engine quality) and its feature/retrain work is a multi-hour project
 that starts after this release, with the corpus and arena as its gates.
+
+## V8 = the bitboard engine -- frozen, validated (not uploaded yet)
+
+`v8_baseline/`, `submission_v8.zip`: 35,000,931 bytes zipped / 36,221,659 unzipped,
+106 files -- agent.py, engine/ (13), engine_bb/ (15), bitboard/ (3), weights/ (2),
+syzygy/. Extracted copy: every shipped module's md5 equals the live tree's
+(core.py 7207493b..., search.py a5ff5ff7..., qsearch_nb.py 2cdfe9c7..., accumulator.py
+3db17b21..., see.py e755e154..., tablebase bridge 57400a7c..., engine/tablebase.py
+ee3229fa..., eval_weights.npz 058547fc...); tablebase probe and 72 table files present;
+both colours win vs greedy from the extracted copy; sandbox init 2.52s (~5.0s at 2x),
+replies 3-5% of clock, 51% at 800ms, 34% at 200ms, mate-in-2 in 9ms, KPPvK from the
+tablebase in 20ms, every move legal. Held as the champion; the final upload waits for
+the eval track and the clock retest.
 
 ## Close-out before the move-generator work (Sep 5)
 
