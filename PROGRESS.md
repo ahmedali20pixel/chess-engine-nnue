@@ -1059,6 +1059,24 @@ python-chess engine, identical decisions at every step, and the corpus at platfo
 budget reaches depth 5-7. The next multiple would need the negamax and the TT inside
 numba (a fixed-size table), which is a different project than a port.
 
+## Release role -- lock protocol (pre-registered)
+
+- Feature work ends **Sep 10 22:00**. Nothing merges after that; only a rollback.
+- Final gauntlet on the then-champion, in this order, all from a fresh extraction of
+  the built zip: perft depth 5 (six positions) and the quick differential on the
+  shipped core; full test suite with AICHESS_ENGINE=bb (corpus at platform budget,
+  tablebase, accumulator, forward-pass pins); tactical suite; the 14 scripted safety
+  scenarios (clocks 100ms-120s, both colours, mates, tablebases, repeated calls);
+  memory with pondering (RSS < 1 GB); both-colour smoke games; 24-game paired arena at
+  halved clock vs the previous frozen champion, decision rule neutral-or-better with
+  zero flags/crashes/illegal moves.
+- Upload with hours of margin; keep one of the six daily upload slots for a rollback.
+  Rollback slot is the previous validated zip (currently `submission_v8.zip`, md5
+  991b8bc4...; before it `submission_v7.zip`, md5 e5db4ef3...).
+- Attribution check after each rated round: live spend / own budget formula = 1.0
+  identifies the build that actually played; run `analysis/loss_forensics.py` on the
+  PGN before deciding anything.
+
 ## Bitboard build -- Release gauntlet (candidate `cand_bb2`, core md5 7207493b...)
 
 Scripted safety scenarios on the candidate through the platform-exact sandbox: init
@@ -1127,6 +1145,10 @@ shipped.** What would move the eval is capacity and data volume, which trade aga
 the nodes/s the whole day was spent winning; that is a decision for after the final,
 not before it.
 
+Own-distribution data prepared for a later data-volume experiment: every position from
+our 13 rated games plus the audit games (3,531 positions, Stockfish depth-18 labels)
+in `data/own_games_subset.jsonl`; `training/prepare_ext.py` picks it up automatically.
+
 Process slip caught during the re-freeze: the extended weights had been written into
 `weights/`, which `make zip` packages wholesale, and `agent_entry` selects the
 extended net whenever its weights are present -- so the re-frozen V8 briefly carried
@@ -1136,7 +1158,10 @@ an accepted network is copied into `weights/`. V8 re-frozen on the base net.
 
 ## V8 = the bitboard engine -- frozen, validated (not uploaded yet)
 
-`v8_baseline/`, `submission_v8.zip`: 35,000,931 bytes zipped / 36,221,659 unzipped,
+Re-frozen after the import-time compile fix and the packaging fix: `submission_v8.zip`
+35,001,936 bytes, md5 991b8bc4..., sandbox init 5.17s (~10.3s at 2x), Round-13
+position -> 12.Nxd4 territory (f3d4), first move at 800ms in 409ms.
+Original freeze: `v8_baseline/`, `submission_v8.zip`: 35,000,931 bytes zipped / 36,221,659 unzipped,
 106 files -- agent.py, engine/ (13), engine_bb/ (15), bitboard/ (3), weights/ (2),
 syzygy/. Extracted copy: every shipped module's md5 equals the live tree's
 (core.py 7207493b..., search.py a5ff5ff7..., qsearch_nb.py 2cdfe9c7..., accumulator.py
