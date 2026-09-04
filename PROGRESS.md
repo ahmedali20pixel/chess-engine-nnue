@@ -1101,6 +1101,16 @@ numba (a fixed-size table), which is a different project than a port.
   reply/clock 0.51 at 800 ms. Combined candidate (LMR + futility + 20 s reserve) scored
   only **+7 =9 -8** vs V8 at the halved clock; the 20 s reserve withholds a third of a
   60 s clock, so futility is being isolated (reserve 0 both sides, vs the LMR candidate).
+- **Eval arena verdict (Sep 5 03:30)**: clean sparse-256 net (x0.6) vs the same search
+  without it, 24 games at halved clock: **+4 =9 -11 (35%)**. REJECTED despite the
+  held-out MAE/sign gain; removed from the tree (kept in data/eval_lab/). Lesson for the
+  Eval role: static-eval accuracy on SF labels is not sufficient; a net has to earn its
+  place in play. The next eval attempt needs positions from our own games in training
+  and an arena before any judgement.
+- **Futility verdict**: futility (reserve 0 on both sides) vs the LMR candidate, 24 games
+  at halved clock: **+7 =11 -6 (52%)**, neutral at 0.57x nodes. ACCEPTED (neutral-or-
+  better; the node saving is worth more at platform speed). V9 configuration: V8 +
+  compiled negamax + LMR + futility + 20 s reserve, base net.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and

@@ -107,6 +107,16 @@ class SearchEquivalence(unittest.TestCase):
     not part of the specification), so the port's move is checked by scoring it with
     the old search: it must be worth exactly the old root score."""
 
+    def setUp(self) -> None:
+        # LMR and futility (on by default since V9) are selective: alpha-beta's exact
+        # value only holds with both off, which is what this test specifies.
+        self._flags = (new_search.LMR, new_search.FUTILITY)
+        new_search.LMR = False
+        new_search.FUTILITY = False
+
+    def tearDown(self) -> None:
+        new_search.LMR, new_search.FUTILITY = self._flags
+
     def test_fixed_depth_scores_and_best_moves(self) -> None:
         cases = json.loads(CORPUS.read_text())
         fens = [c["fen_before"] for c in cases]

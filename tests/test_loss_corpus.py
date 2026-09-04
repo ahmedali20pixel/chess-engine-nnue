@@ -92,10 +92,9 @@ class LiveLossCorpus(unittest.TestCase):
     def test_round7_na2(self) -> None:
         self._check("round7_fm2")
 
-    @unittest.expectedFailure
     def test_round9_rh4(self) -> None:
-        """KNOWN OPEN on both engines: 12.Rh4 (a won game anyway) is still chosen at
-        platform budget; the alternative only appears deeper than either reaches."""
+        """Was KNOWN OPEN until the compiled search with LMR and futility reached the
+        depth where 12.Rh4 loses to the alternative (V9, Sep 5 2026)."""
         self._check("round9_columbia")
 
     def test_round10_g5(self) -> None:
