@@ -1093,6 +1093,14 @@ numba (a fixed-size table), which is a different project than a port.
   as `weights/eval_lab_weights.npz` (md5 71589e7b), selected at import with
   `LAB_CORRECTION_WEIGHT = 0.6`; layout test, corpus 11/11 at platform budget (Round-9
   now solved), regression suite clean. Arena vs the search candidate pending.
+- **Interim placeholder `submission_v9pre.zip` (Sep 5 03:00, md5 a6759b8e)**: the LMR
+  candidate exactly as it won its arena (V8 + compiled negamax + LMR on; base net; no
+  reserve, no futility). Arena vs V8 **+14 =5 -6 (66%)** over 24 games at halved clock;
+  corpus and tactical gates clean. Validated from a fresh extraction: hashes match,
+  both-colour games vs greedy clean, init 8.5 s (17 s at platform speed), worst
+  reply/clock 0.51 at 800 ms. Combined candidate (LMR + futility + 20 s reserve) scored
+  only **+7 =9 -8** vs V8 at the halved clock; the 20 s reserve withholds a third of a
+  60 s clock, so futility is being isolated (reserve 0 both sides, vs the LMR candidate).
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
