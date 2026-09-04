@@ -1113,8 +1113,11 @@ numba (a fixed-size table), which is a different project than a port.
   compiled negamax + LMR + futility + 20 s reserve, base net.
 - **Release arena for V9 (Sep 5 03:10)**: live tree vs V8, 24 games at the REAL control
   with a GM opening book (8 plies, each opening both colours; local driver over the
-  untouched harness, mirrors the platform's curated starts). Freeze is automatic on
-  score >= 50%, no failed terminations, 5,000-game differential gate OK. Stockfish
+  untouched harness, mirrors the platform's curated starts). Result **+7 =11 -6
+  (52.1%)**, no failed terminations: ACCEPTED (neutral-or-better on the pre-registered
+  rule). 11/24 games were threefold repetitions (7 with V9 as black), so in-tree
+  repetition detection is the first V9.1 candidate. Freeze is automatic once the
+  5,000-game differential gate reports OK. Stockfish
   placement (UCI_Elo cap, no depth cap, clock/30 per move): 1800 set 8/12 played, all
   won so far; 2100 and 2400 queued on the frozen build. Queued candidates for V9.1, one
   paired arena each: in-tree repetition detection, soft/hard time extension (1.5x when
