@@ -1124,6 +1124,11 @@ numba (a fixed-size table), which is a different project than a port.
   with the opening book. Queued candidates for V9.1, one
   paired arena each: in-tree repetition detection, soft/hard time extension (1.5x when
   the best move changed or the score dropped), TT 2^22.
+- **V9 FROZEN (Sep 5 03:49)**: `v9_baseline/` == live tree, `submission_v9.zip` md5
+  **7c37994e**. Validated from a fresh extraction: hashes match, wins both colours vs
+  greedy, init 5.8 s (11.6 s at platform speed), worst reply/clock 0.51 at 800 ms,
+  tablebases present (72 files). This replaces `submission_v9pre.zip` as the upload;
+  V8 (md5 991b8bc4) stays the rollback slot.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
