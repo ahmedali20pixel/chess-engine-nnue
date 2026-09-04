@@ -1,0 +1,426 @@
+"""The V7 search (engine/search.py) ported onto the numba bitboard core: iterative
+deepening, root principal-variation search with aspiration windows, alpha-beta with a
+transposition table, null-move pruning, check extensions, quiescence with SEE and
+delta pruning, killer ordering, the game-history repetition guard, and the pondering
+stop flag. Decision logic is unchanged on purpose -- the port is judged first by
+returning the same move and score as engine/search.py at every fixed depth, then by
+how much deeper it gets in the same time.
+
+Positions are bitboard.position.Position objects; moves are ints (see bitboard/core.py).
+python-chess appears only at get_move's FEN parse and inside the tablebase bridge."""
+
+from __future__ import annotations
+
+import threading
+import time
+
+import numpy as np
+
+from bitboard import core
+from bitboard.position import Position, move_uci
+from engine.constants import INF, MATE, MAX_PLY, PIECE_VALUE
+from engine.nn_eval import _B2, _B3, _W1T, _W2, _W3
+from engine_bb.clock import budget_seconds
+from engine_bb.eval import CORRECTION_WEIGHT, evaluate_position, evaluate_state
+from engine_bb.ordering import (
+    KILLERS_CAPACITY,
+    NO_MOVE,
+    Killers,
+    is_capture,
+    new_killers,
+    record_killer,
+)
+from engine_bb.ordering_nb import order_captures_array, order_moves_array
+from engine_bb.qsearch_nb import quiescence as compiled_quiescence
+from engine_bb.see import see
+from engine_bb.tablebase import probe_move
+from engine_bb.tt import EXACT, LOWER, UPPER, TranspositionTable
+
+CHECK_EVERY = 0xFF
+DELTA_MARGIN = 200
+REPETITION_GUARD_CP = 300
+REPETITION_PENALTY_CP = 50
+NULL_MOVE_MIN_DEPTH = 3
+NULL_MOVE_REDUCTION = 2
+ASPIRATION_MARGIN = 40
+ASPIRATION_MAX = 320
+MATE_THRESHOLD = MATE - MAX_PLY
+_WEIGHTS = (_W1T, _W2, _B2, _W3, float(_B3))
+COMPILED_QUIESCENCE = True  # False = the Python _quiescence below (kept for equivalence tests)
+
+
+def _tt_store_score(score: int, ply: int) -> int:
+    if score >= MATE_THRESHOLD:
+        return score + ply
+    if score <= -MATE_THRESHOLD:
+        return score - ply
+    return score
+
+
+def _tt_retrieve_score(score: int, ply: int) -> int:
+    if score >= MATE_THRESHOLD:
+        return score - ply
+    if score <= -MATE_THRESHOLD:
+        return score + ply
+    return score
+
+
+def _capture_gain(state: np.ndarray, move: int) -> int:
+    if core.move_flags(move) & core.FLAG_EP:
+        return int(PIECE_VALUE[1])
+    victim = core.piece_on(state, core.move_to(move))
+    return int(PIECE_VALUE[victim % 6 + 1]) if victim != core.NO_PIECE else 0
+
+
+class TimeUp(Exception):
+    pass
+
+
+class Searcher:
+    """Owns the state that should survive between get_move calls in the same game."""
+
+    def __init__(self) -> None:
+        self.tt = TranspositionTable()
+        self.position_visits: dict[int, set[int]] = {}
+        self._stop: threading.Event | None = None
+
+    def _stopped(self) -> bool:
+        return self._stop is not None and self._stop.is_set()
+
+    # ------------------------------------------------------------ pondering
+
+    def expected_reply(self, position: Position) -> int:
+        entry = self.tt.get(position.transposition_key())
+        if entry is None or entry[3] == NO_MOVE:
+            return NO_MOVE
+        move = entry[3]
+        return move if move in position.legal_moves() else NO_MOVE
+
+    def ponder(self, fen: str, stop: threading.Event) -> None:
+        position = Position(fen)
+        if not position.legal_moves() or probe_move(position) != NO_MOVE:
+            return
+        self._stop = stop
+        nodes = [0]
+        depth = 1
+        previous: int | None = None
+        started = time.monotonic()
+        try:
+            while depth <= MAX_PLY and not stop.is_set():
+                score, _ = self._search_root(
+                    position, depth, float("inf"), nodes, new_killers(), set(), previous
+                )
+                previous = score
+                if abs(score) >= MATE - MAX_PLY:
+                    break
+                depth += 1
+        except TimeUp:
+            depth -= 1
+        finally:
+            self._stop = None
+        print(
+            f"ponder depth={depth} nodes={nodes[0]} time={time.monotonic() - started:.2f}s",
+            flush=True,
+        )
+
+    # ---------------------------------------------------------------- root
+
+    def choose_move(self, fen: str, time_left_ms: int) -> str:
+        position = Position(fen)
+        moves = position.legal_moves()
+        if len(moves) == 1:
+            return move_uci(moves[0])
+
+        tablebase_move = probe_move(position)
+        if tablebase_move != NO_MOVE:
+            print(f"tablebase move={move_uci(tablebase_move)}", flush=True)
+            return move_uci(tablebase_move)
+
+        position_key = position.transposition_key()
+        avoid: set[int] = set()
+        if evaluate_state(position.state) >= REPETITION_GUARD_CP:
+            avoid = self.position_visits.get(position_key, set())
+
+        best_move = _order_by_material(position, moves)[0]
+        budget_s = budget_seconds(time_left_ms, position.state, len(moves), position.is_check())
+        if budget_s <= 0:
+            return move_uci(best_move)
+
+        deadline = time.monotonic() + budget_s
+        nodes = [0]
+        depth = 1
+        started = time.monotonic()
+        previous: int | None = None
+        try:
+            while depth <= MAX_PLY:
+                killers = new_killers()
+                score, move = self._search_root(
+                    position, depth, deadline, nodes, killers, avoid, previous
+                )
+                best_move = move
+                previous = score
+                if abs(score) >= MATE - MAX_PLY:
+                    break
+                depth += 1
+        except TimeUp:
+            depth -= 1
+
+        self.position_visits.setdefault(position_key, set()).add(best_move)
+        elapsed = max(time.monotonic() - started, 1e-6)
+        print(
+            f"depth={depth} nodes={nodes[0]} time={elapsed:.2f}s "
+            f"nps={nodes[0] / elapsed:,.0f} move={move_uci(best_move)}",
+            flush=True,
+        )
+        return move_uci(best_move)
+
+    def _first_move_score(
+        self,
+        position: Position,
+        depth: int,
+        previous: int | None,
+        deadline: float,
+        nodes: list[int],
+        killers: Killers,
+    ) -> int:
+        if previous is None or abs(previous) >= MATE - MAX_PLY:
+            return -self._negamax(position, depth - 1, -INF, INF, 1, deadline, nodes, killers)
+        margin = ASPIRATION_MARGIN
+        lower, upper = previous - margin, previous + margin
+        while True:
+            score = -self._negamax(position, depth - 1, -upper, -lower, 1, deadline, nodes, killers)
+            if score <= lower:
+                lower = -INF if margin >= ASPIRATION_MAX else lower - margin * 2
+            elif score >= upper:
+                upper = INF if margin >= ASPIRATION_MAX else upper + margin * 2
+            else:
+                return score
+            margin *= 2
+            if lower == -INF and upper == INF:
+                return -self._negamax(
+                    position, depth - 1, -INF, INF, 1, deadline, nodes, killers
+                )
+
+    def _search_root(
+        self,
+        position: Position,
+        depth: int,
+        deadline: float,
+        nodes: list[int],
+        killers: Killers,
+        avoid: set[int],
+        previous: int | None = None,
+    ) -> tuple[int, int]:
+        moves, n = position.legal_moves_array()
+        key = position.transposition_key()
+        entry = self.tt.get(key)
+        tt_move = entry[3] if entry is not None else NO_MOVE
+        ordered = order_moves_array(
+            position.state, moves, n, tt_move, killers[0][0], killers[0][1]
+        ).tolist()
+
+        alpha = -INF
+        best_score = -INF
+        best_move = ordered[0]
+        for index, move in enumerate(ordered):
+            penalty = REPETITION_PENALTY_CP if move in avoid else 0
+            position.push(move)
+            try:
+                if index == 0:
+                    score = self._first_move_score(
+                        position, depth, previous, deadline, nodes, killers
+                    )
+                else:
+                    bar = alpha + penalty
+                    score = -self._negamax(
+                        position, depth - 1, -bar - 1, -bar, 1, deadline, nodes, killers
+                    )
+                    if score > bar:
+                        score = -self._negamax(
+                            position, depth - 1, -INF, -bar, 1, deadline, nodes, killers
+                        )
+            finally:
+                position.pop()
+            score -= penalty
+            if score > best_score:
+                best_score = score
+                best_move = move
+            if score > alpha:
+                alpha = score
+        self.tt.store(key, (depth, _tt_store_score(best_score, 0), EXACT, best_move))
+        return best_score, best_move
+
+    # ------------------------------------------------------------- negamax
+
+    def _negamax(
+        self,
+        position: Position,
+        depth: int,
+        alpha: int,
+        beta: int,
+        ply: int,
+        deadline: float,
+        nodes: list[int],
+        killers: Killers,
+    ) -> int:
+        nodes[0] += 1
+        if nodes[0] & CHECK_EVERY == 0 and (time.monotonic() > deadline or self._stopped()):
+            raise TimeUp
+        state = position.state
+        if int(state[15]) >= 100:
+            return 0
+
+        key = position.transposition_key()
+        entry = self.tt.get(key)
+        tt_move = NO_MOVE
+        if entry is not None:
+            tt_depth, tt_score, tt_flag, tt_move = entry
+            tt_score = _tt_retrieve_score(tt_score, ply)
+            if tt_depth >= depth:
+                if tt_flag == EXACT:
+                    return tt_score
+                if tt_flag == LOWER and tt_score >= beta:
+                    return tt_score
+                if tt_flag == UPPER and tt_score <= alpha:
+                    return tt_score
+
+        in_check = position.is_check()
+
+        if (
+            depth >= NULL_MOVE_MIN_DEPTH
+            and not in_check
+            and not core.last_was_null(state, position.undo)
+            and core.non_pawn_material(state, int(state[12])) > 0
+        ):
+            core.make_null(state, position.undo)
+            try:
+                null_score = -self._negamax(
+                    position,
+                    depth - 1 - NULL_MOVE_REDUCTION,
+                    -beta,
+                    -beta + 1,
+                    ply + 1,
+                    deadline,
+                    nodes,
+                    killers,
+                )
+            finally:
+                core.unmake_null(state, position.undo)
+            if null_score >= beta:
+                return null_score
+
+        moves, n = position.legal_moves_array()
+        if n == 0:
+            return -MATE + ply if in_check else 0
+        if in_check and ply + 1 < KILLERS_CAPACITY:
+            depth += 1
+        if depth <= 0:
+            if COMPILED_QUIESCENCE:
+                counter = np.zeros(1, dtype=np.int64)
+                score = compiled_quiescence(
+                    state, position.undo, position.acc, position.acc_stack,
+                    alpha, beta, ply, counter, _WEIGHTS, CORRECTION_WEIGHT,
+                    position.qmoves, position.qkeys,
+                )
+                nodes[0] += int(counter[0])
+                return score
+            return self._quiescence(position, alpha, beta, ply, deadline, nodes)
+
+        killer_pair = killers[ply]
+        ordered = order_moves_array(
+            state, moves, n, tt_move, killer_pair[0], killer_pair[1]
+        ).tolist()
+        original_alpha = alpha
+        best_score = -INF
+        best_move = ordered[0]
+        for move in ordered:
+            position.push(move)
+            try:
+                score = -self._negamax(
+                    position, depth - 1, -beta, -alpha, ply + 1, deadline, nodes, killers
+                )
+            finally:
+                position.pop()
+            if score > best_score:
+                best_score = score
+                best_move = move
+            if best_score > alpha:
+                alpha = best_score
+            if alpha >= beta:
+                if not is_capture(move):
+                    record_killer(killers, ply, move)
+                break
+
+        flag = EXACT
+        if best_score <= original_alpha:
+            flag = UPPER
+        elif best_score >= beta:
+            flag = LOWER
+        self.tt.store(key, (depth, _tt_store_score(best_score, ply), flag, best_move))
+        return best_score
+
+    # ---------------------------------------------------------- quiescence
+
+    def _quiescence(
+        self,
+        position: Position,
+        alpha: int,
+        beta: int,
+        ply: int,
+        deadline: float,
+        nodes: list[int],
+    ) -> int:
+        nodes[0] += 1
+        if nodes[0] & CHECK_EVERY == 0 and (time.monotonic() > deadline or self._stopped()):
+            raise TimeUp
+        state = position.state
+
+        if position.is_check():
+            moves, n = position.legal_moves_array()
+            if n == 0:
+                return -MATE + ply
+            ordered = order_captures_array(state, moves, n).tolist()
+        else:
+            stand_pat = evaluate_position(state, position.acc)
+            if stand_pat >= beta:
+                return stand_pat
+            if stand_pat > alpha:
+                alpha = stand_pat
+            captures = position.legal_captures()
+            if not captures:
+                return alpha
+            scored: list[tuple[int, int]] = []
+            for capture in captures:
+                if core.move_promo(capture) == 0:
+                    exchange = see(state, capture)
+                    if exchange < 0:
+                        continue
+                    if stand_pat + _capture_gain(state, capture) + DELTA_MARGIN < alpha:
+                        continue
+                    scored.append((exchange, capture))
+                else:
+                    scored.append((INF, capture))
+            scored.sort(key=lambda item: item[0], reverse=True)
+            ordered = [capture for _, capture in scored]
+
+        for move in ordered:
+            position.push(move)
+            try:
+                score = -self._quiescence(position, -beta, -alpha, ply + 1, deadline, nodes)
+            finally:
+                position.pop()
+            if score >= beta:
+                return score
+            if score > alpha:
+                alpha = score
+        return alpha
+
+
+def _order_by_material(position: Position, moves: list[int]) -> list[int]:
+    scored = []
+    for move in moves:
+        position.push(move)
+        scored.append((-evaluate_position(position.state, position.acc), move))
+        position.pop()
+    scored.sort(key=lambda item: item[0], reverse=True)
+    return [move for _, move in scored]

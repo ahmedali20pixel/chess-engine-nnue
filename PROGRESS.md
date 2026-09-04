@@ -942,6 +942,144 @@ Applied to the live tree; full test suite 26 tests OK (3 known open: Round-2 Bxa
 real budget, Round-9 Rh4, Round-13 Nh2; Round-11 Nd7 flipped to a plain assertion).
 Frozen as **V7** -- see below.
 
+## Bitboard build (Sep 5) -- Foundation
+
+Branch `bitboard` off `v7-engine`. Package `bitboard/` beside the live tree, nothing
+in `engine/` touched. `core.py`: flat uint64 state (12 piece boards, side, castling,
+ep, clocks, incremental Zobrist key, undo depth), leaper tables and 8-direction ray
+tables built at import, blocker-scan sliders, pseudo-legal generation + make/in-check/
+unmake legality (exact for pins, ep discoveries, castling through attack),
+captures-only generation, gives_check, python-chess-semantics transposition key (ep
+counted only when a legal ep capture exists). `position.py`: FEN in/out, UCI, a
+python-chess-shaped wrapper. All original code from the standard published
+techniques. Cold JIT warm-up **1.70s** on this machine (~3.4s at 2x platform
+slowdown, against the 60s init budget). Kiwipete perft 3 at ~27.7M leaves/s.
+Perft gate depths 1-4 on the six standard positions: **PASS first run**; depth 5 and
+the differential suite are the Verification role's gates (below).
+
+## Bitboard build -- Verification
+
+Perft depth 5 on all six standard positions: **PASS** (Kiwipete 193,690,690 exact;
+18.5s for ~460M leaves). Differential suite (`tests/test_bitboard_differential.py`):
+at every position of biased random games (60% weight on promotions, en passant,
+castling and checks when available) it compares full legal move lists, captures-only
+lists, is_check, per-move is_capture/is_en_passant/is_zeroing/gives_check, the FEN
+after every move, the incremental Zobrist key against a from-scratch recomputation,
+the state after unmake, and the transposition-key equivalence classes against
+python-chess's `_transposition_key`, plus 19 pathological positions. Two findings on
+the first run, both convention, not generation: (1) python-chess writes the ep square
+in FEN only when an ep capture is legal -- matched; (2) `generate_legal_captures`
+excludes quiet promotions -- matched (the search's quiescence is captures-only).
+Quick run (300 games, 37,488 plies): **PASS**. The core was touched twice after the
+first quick run (mypy return casts; additive null-move/material helpers for the
+search), so the deep perft (depth 5, all six) and the quick differential were re-run
+on the final core, **md5 7207493b3d8bf93160c042a056dd0157: PASS / PASS**. The
+5,000-game run started on the near-identical previous revision and is recorded when
+it lands.
+
+**Eval track, fact check before any relabelling:** 400 stored Lichess labels vs fresh
+Stockfish depth-18 labels: MAE 57cp, median 11cp, sign agreement 0.99. The stored
+labels are already deep-engine quality; relabelling 900k positions would cost hours
+and change little. The eval track's levers are therefore (a) positions from our own
+games' distribution, (b) extra handcrafted inputs, (c) a lower correction cap at
+training time -- not label quality. Deferred behind integration.
+
+## Bitboard build -- Integration (`engine_bb/`)
+
+The V7 search ported onto the core: `search.py` (root PVS + aspiration, TT, null move
+via new `make_null/unmake_null` in the core, check extension, quiescence with SEE +
+delta pruning, repetition guard, ponder stop flag), `see.py` (numba swap-list SEE with
+x-rays), `ordering.py`, `tt.py` (int keys), `eval.py` (feeds `state[:12]` straight
+into the V7 numba forward pass -- no conversion), `clock.py` (same formula from the
+state), `tablebase.py` (builds a python-chess board only at <= 5 pieces and reuses the
+validated probe), `agent_entry.py` (pondering wrapper). python-chess is used at
+exactly two places at runtime: the FEN parse in `Position(fen)` and the tablebase
+bridge.
+
+Gate `tests/test_engine_bb_equivalence.py`: SEE equal on 2,733 captures from random
+positions; static eval equal on 2,000 positions; clock budget equal to 1e-9; tablebase
+bridge equal; and end to end on all 11 corpus positions, **root score identical at
+every fixed depth 1-4, and the port's chosen move always scores exactly the old root
+score under the old search** (moves may differ only among ties, because generation
+order differs -- alpha-beta's value does not). Nodes to depth 4: 195,533 (python-chess
+order) vs 210,096 (bitboard order). PASS.
+
+Speed, six corpus positions to depth 5 (iterative deepening, same searcher):
+python-chess engine 439,543 nodes in 8.02s = **54.8k nps**; bitboard port 417,723 nodes
+in 3.52s = **118.5k nps** (the port's first position includes ~1.5s of JIT, so the
+steady-state ratio is higher than 2.16x). Candidate directory `cand_bb` (agent.py ->
+engine_bb.agent_entry): platform-exact sandbox init **2.40s** with every compile
+inside it (~4.8s at 2x), replies 3-5% of clock, 52% at 800ms, tablebase 11ms, every
+move legal, depth 7 from the start position, `ponder depth=6-7` between moves.
+
+**Behavioural gates against the port (`AICHESS_ENGINE=bb`, platform budget = half the
+local budget):** all corpus cases pass, including two that were known-open for every
+python-chess build -- **Round-13 12.Nh2 (now 12.Nxd4 territory at depth 6) and
+Round-2 17.Bxa7 at the real 94s budget** -- plus Round-2 sufficient-depth, Round-5 real
+clock, tablebase and forward-pass tests: 21 tests, 2 "unexpected successes", 1 expected
+failure (Round-9 Rh4, still depth 5 on the border). Depth reached at platform budget on
+the corpus: **5-7** (was 3-4 for V7). Those markers are now engine-dependent.
+
+## Bitboard build -- Throughput
+
+Profile of the port at depth 5 on the Round-2 position (115,812 nodes, 1.05s, 110k
+nps): `evaluate_state` 22% (57k calls), `Position.legal_moves` 19% (the Python list
+built per node), `order_moves` + `is_capture` ~16%, `_negamax` bookkeeping 7%,
+push/pop/is_check/transposition_key ~6%. The compiled core is no longer the cost;
+the Python glue around it is. Steps, each gated by the equivalence test: (1) return
+legal moves via `ndarray.tolist()` instead of a comprehension; (2) move ordering
+(SEE for all captures, TT/killer placement) into one numba call; (3) the NNUE-style
+accumulator for the first layer. Tests are engine-agnostic now
+(`tests/engine_under_test.py`, `AICHESS_ENGINE=bb`), so the corpus, Round-2 and
+time-budget gates run against the port unchanged.
+
+Step 1 (`ndarray.tolist()` for move lists): 171.5k nps, equivalence unchanged.
+Step 2 (`engine_bb/ordering_nb.py`: sort keys -- TT move, SEE-ranked captures,
+killers -- computed and stably sorted in one numba call; the search iterates the
+ordered array): **182.8k nps**, six positions to depth 5 in 2.26s (JIT excluded),
+equivalence gate still exact. Cumulative vs the python-chess engine: 54.8k -> 182.8k
+nps, **3.3x**.
+Step 3 (`engine_bb/accumulator.py`: NNUE-style first-layer accumulator kept on the
+Position, updated with <= 4 column adds/subtracts per make, restored by copy on unmake;
+both it and the from-scratch forward accumulate in float64 so they are **bit-identical**
+-- `tests/test_accumulator.py` checks 6,000 positions through captures, en passant,
+castling, promotions, sibling push/pop and null moves, and that the result equals the
+python-chess engine's `evaluate_board` exactly; ONNX closeness unchanged): **195.4k
+nps**, equivalence gate exact. Cumulative **3.6x** over the python-chess engine.
+An eval cache was measured instead of assumed: only 20% of static evals in a search
+repeat a position, so it was not built.
+Step 4 (`engine_bb/qsearch_nb.py`: the whole quiescence search compiled -- stand pat
+from the accumulator, SEE/delta pruning, promotion-first ordering, evasions in check --
+called from the Python negamax at depth <= 0; identical nodes, scores and moves on all
+six positions, python vs compiled): 204.7k nps with per-node allocations, then with
+per-ply scratch buffers on the Position and an in-place insertion sort: **205.2k
+nps** -- the allocations were not the cost; the remaining quiescence time is the
+network's dense layers themselves. Throughput work stops here: **3.7x** the
+python-chess engine, identical decisions at every step, and the corpus at platform
+budget reaches depth 5-7. The next multiple would need the negamax and the TT inside
+numba (a fixed-size table), which is a different project than a port.
+
+## Bitboard build -- Release gauntlet (candidate `cand_bb2`, core md5 7207493b...)
+
+Scripted safety scenarios on the candidate through the platform-exact sandbox: init
+3.11s (all compiles inside; ~6s at 2x); both colours from the start; mate-in-1 and
+mate-in-2 found in 1-10ms; in-check position; a one-legal-move position; KQvK and
+KRRvK tablebase moves; clocks 1000/500/300/200/160/100ms -> replies 433/264/169/72/
+33/14ms, every move legal, none over the clock (worst 56% at 300ms: the 50% clamp
+plus ~20ms to stop the ponder thread). Memory with pondering, 8 moves x 5s opponent
+think: peak RSS 528 MB, TT cleared once at the 1M cap (ponder searches reach depth
+7-8 in 5s). Full test suite against the port: 36 tests, all pass except Round-9 Rh4,
+which is open on both engines and is now marked so; tactical suite **8/8**.
+Provisional arena (the Integration-stage port, before the throughput steps) vs V7,
+24 games at halved clock: **+15 =6 -3 (75%)**, shards 3-2-1 / 4-1-1 / 4-1-1 / 4-2-0,
+no timeouts. The release arena on `cand_bb2` (final code) is the deciding one.
+
+Roles deferred by evidence, not forgotten: the Clock role's low-clock reserve was
+rejected at the real control yesterday (+3 =0 -7) and the depth jump does not change
+the trade-off it lost on; the Eval role's relabelling was shown pointless (labels
+already deep-engine quality) and its feature/retrain work is a multi-hour project
+that starts after this release, with the corpus and arena as its gates.
+
 ## Close-out before the move-generator work (Sep 5)
 
 Checked: `make gate` clean; onnxruntime and torch are no longer imported at runtime

@@ -1,0 +1,130 @@
+"""Quiescence search compiled with numba. Exactly the semantics of Searcher._quiescence
+in search.py -- in check: every legal evasion, captures first by SEE; otherwise stand
+pat on the accumulator eval, captures only, skipping SEE-losing captures and captures
+that cannot reach alpha even with a DELTA_MARGIN of slack, promotions always kept and
+searched first -- so node counts and scores are unchanged. Quiescence is about two
+thirds of all nodes, and running it without a Python frame per node is where the port
+gets its next multiple. The clock is checked by the Python caller between calls; a
+single quiescence subtree is a few thousand nodes at most."""
+
+from __future__ import annotations
+
+import numpy as np
+from numba import njit
+
+from bitboard import core
+from engine.constants import INF, MATE
+from engine_bb import accumulator
+from engine_bb.accumulator import forward_from_accumulator
+from engine_bb.see import see
+
+DELTA_MARGIN = 200
+_VALUES = np.array([100, 320, 330, 500, 900, 0], dtype=np.int64)
+
+
+@njit(cache=False)
+def _evaluate(
+    state: np.ndarray,
+    acc: np.ndarray,
+    weights: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float],
+    correction_weight: float,
+) -> int:
+    w1t, w2, b2, w3, b3 = weights
+    output, material = forward_from_accumulator(state, acc, w1t, w2, b2, w3, b3)
+    white_score = material + correction_weight * (output - material)
+    return int(white_score if int(state[12]) == 0 else -white_score)
+
+
+@njit(cache=False)
+def _capture_gain(state: np.ndarray, move: int) -> int:
+    if core.move_flags(move) & core.FLAG_EP:
+        return 100
+    victim = core.piece_on(state, core.move_to(move))
+    return _VALUES[victim % 6] if victim != core.NO_PIECE else 0
+
+
+@njit(cache=False)
+def _sort_desc(moves: np.ndarray, keys: np.ndarray, n: int) -> None:
+    """Stable insertion sort by key, descending, in place (n is small)."""
+    for i in range(1, n):
+        m = moves[i]
+        k = keys[i]
+        j = i - 1
+        while j >= 0 and keys[j] < k:
+            moves[j + 1] = moves[j]
+            keys[j + 1] = keys[j]
+            j -= 1
+        moves[j + 1] = m
+        keys[j + 1] = k
+
+
+@njit(cache=False)
+def quiescence(
+    state: np.ndarray,
+    undo: np.ndarray,
+    acc: np.ndarray,
+    acc_stack: np.ndarray,
+    alpha: int,
+    beta: int,
+    ply: int,
+    nodes: np.ndarray,
+    weights: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float],
+    correction_weight: float,
+    scratch_moves: np.ndarray,
+    scratch_keys: np.ndarray,
+) -> int:
+    """scratch_moves / scratch_keys are per-ply buffers (rows indexed by ply) owned by
+    the Position, so no node allocates."""
+    nodes[0] += 1
+    w1t = weights[0]
+    row = ply if ply < scratch_moves.shape[0] else scratch_moves.shape[0] - 1
+    moves = scratch_moves[row]
+    keys = scratch_keys[row]
+
+    if core.in_check(state):
+        n = core.generate_legal(state, undo, moves, False)
+        if n == 0:
+            return -MATE + ply
+        for i in range(n):
+            m = moves[i]
+            keys[i] = 2_000_000 + see(state, m) if core.move_flags(m) & core.FLAG_CAPTURE else 0
+        kept = n
+    else:
+        stand_pat = _evaluate(state, acc, weights, correction_weight)
+        if stand_pat >= beta:
+            return stand_pat
+        if stand_pat > alpha:
+            alpha = stand_pat
+        n = core.generate_legal(state, undo, moves, True)
+        if n == 0:
+            return alpha
+        kept = 0
+        for i in range(n):
+            m = moves[i]
+            if core.move_promo(m) == 0:
+                exchange = see(state, m)
+                if exchange < 0:
+                    continue
+                if stand_pat + _capture_gain(state, m) + DELTA_MARGIN < alpha:
+                    continue
+                moves[kept] = m
+                keys[kept] = exchange
+            else:
+                moves[kept] = m
+                keys[kept] = INF
+            kept += 1
+
+    _sort_desc(moves, keys, kept)
+    for idx in range(kept):
+        m = moves[idx]
+        accumulator.push(state, undo, m, acc, acc_stack, w1t)
+        score = -quiescence(
+            state, undo, acc, acc_stack, -beta, -alpha, ply + 1, nodes, weights,
+            correction_weight, scratch_moves, scratch_keys,
+        )
+        accumulator.pop(state, undo, acc, acc_stack)
+        if score >= beta:
+            return score
+        if score > alpha:
+            alpha = score
+    return alpha

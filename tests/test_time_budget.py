@@ -11,7 +11,7 @@ import unittest
 import chess
 
 from engine.clock import budget_seconds
-from engine.search import Searcher
+from tests.engine_under_test import Searcher
 
 # Round 5 vs milan (loss): after 46.Rxf6 (winning a piece Black cannot legally
 # recapture -- Kxf6 would move into check from Qf2 down the open f-file), the old,

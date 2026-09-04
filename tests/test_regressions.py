@@ -7,7 +7,7 @@ import unittest
 
 import chess
 
-from engine.search import Searcher
+from tests.engine_under_test import Searcher, open_on_python_chess
 
 
 class Round2Bxa7Regression(unittest.TestCase):
@@ -43,7 +43,7 @@ class Round2Bxa7Regression(unittest.TestCase):
         self.assertIn(move, {"c8c2", "e4c2"}, "Black should win the queen on c2")
         self.assertIn(chess.Move.from_uci(move), board.legal_moves)
 
-    @unittest.expectedFailure
+    @open_on_python_chess
     def test_realistic_budget_avoids_the_blunder(self) -> None:
         """KNOWN GAP, not yet fixed: at the actual time White had in the real game
         (~94s), the search does not reach the depth needed to see the refutation and

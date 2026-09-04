@@ -1,0 +1,54 @@
+"""Which engine the behavioural tests exercise. Default: the python-chess-backed
+engine/ package. With AICHESS_ENGINE=bb the same tests run against the bitboard port
+(engine_bb/), which is how a bitboard candidate is judged by the live-loss corpus and
+the regression positions before it is allowed into the submission."""
+
+from __future__ import annotations
+
+import os
+import unittest
+from collections.abc import Callable
+from types import ModuleType
+from typing import Any
+
+if os.environ.get("AICHESS_ENGINE") == "bb":
+    import engine_bb.search as search_module
+    from engine_bb.search import Searcher
+else:
+    import engine.search as search_module  # type: ignore[no-redef]
+    from engine.search import Searcher  # type: ignore[assignment]
+
+ENGINE_NAME = "bitboard" if os.environ.get("AICHESS_ENGINE") == "bb" else "python-chess"
+
+
+def get_search_module() -> ModuleType:
+    return search_module
+
+
+def scale_budget(factor: float) -> Callable[[], None]:
+    """Scale the per-move budget the search actually uses (the search binds the
+    budget function name at import, so the patch lands on the search module). Returns
+    a function that restores the original."""
+    original: Callable[..., float] = getattr(search_module, "budget_seconds")  # noqa: B009
+
+    def scaled(*args: Any) -> float:
+        return original(*args) * factor
+
+    setattr(search_module, "budget_seconds", scaled)  # noqa: B010
+
+    def restore() -> None:
+        setattr(search_module, "budget_seconds", original)  # noqa: B010
+
+    return restore
+
+
+def open_on_python_chess[F: Callable[..., Any]](test: F) -> F:
+    """Mark a test as an expected failure for the python-chess engine only: a live
+    mistake it still repeats at platform budget, which the bitboard port (reaching
+    depth 5+) is required to avoid."""
+    if ENGINE_NAME == "python-chess":
+        return unittest.expectedFailure(test)
+    return test
+
+
+__all__ = ["ENGINE_NAME", "Searcher", "get_search_module", "open_on_python_chess", "scale_budget"]

@@ -47,7 +47,9 @@ def _forward(
     w3: np.ndarray,
     b3: float,
 ) -> tuple[float, float]:
-    hidden = b1.copy()
+    # float64 accumulation: exact for sums of a few dozen float32 values, and therefore
+    # bit-identical to the incremental accumulator in engine_bb/accumulator.py.
+    hidden = b1.astype(np.float64)
     material = 0
     for plane in range(12):
         mask = masks[plane]

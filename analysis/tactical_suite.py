@@ -7,7 +7,7 @@ import chess
 from mate_solver import mate_in
 
 from engine.eval import evaluate_board
-from engine.search import Searcher
+from tests.engine_under_test import Searcher  # honours AICHESS_ENGINE=bb
 
 MATE_POSITIONS = [
     ("mate2_ladder_rooks", "7k/8/8/8/8/8/8/RR4K1 w - - 0 1", 2),
