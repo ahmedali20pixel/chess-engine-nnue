@@ -49,7 +49,7 @@ def cp_of(pv: dict[str, Any]) -> int:
     return CP_CLIP if mate > 0 else -CP_CLIP
 
 
-def build(target: int, max_lines: int) -> None:
+def build(target: int, max_lines: int, output: Path = OUTPUT) -> None:
     DATA_DIR.mkdir(exist_ok=True)
     seen: set[str] = set()
     kept = 0
@@ -63,7 +63,7 @@ def build(target: int, max_lines: int) -> None:
     )
     assert process.stdout is not None
     try:
-        with OUTPUT.open("w") as out:
+        with output.open("w") as out:
             for line in process.stdout:
                 read += 1
                 if read > max_lines or kept >= target:
@@ -98,15 +98,16 @@ def build(target: int, max_lines: int) -> None:
         process.terminate()
         process.wait()
 
-    print(f"done: kept {kept:,} rows from {read:,} lines -> {OUTPUT}")
+    print(f"done: kept {kept:,} rows from {read:,} lines -> {output}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", type=int, default=900_000)
     parser.add_argument("--max-lines", type=int, default=2_000_000)
+    parser.add_argument("--output", type=Path, default=OUTPUT)
     arguments = parser.parse_args()
-    build(arguments.target, arguments.max_lines)
+    build(arguments.target, arguments.max_lines, arguments.output)
 
 
 if __name__ == "__main__":

@@ -41,8 +41,9 @@ class Position:
         self.undo = np.zeros((core.MAX_UNDO, core.UNDO_WIDTH), dtype=np.uint64)
         self._moves = np.empty(core.MAX_MOVES, dtype=np.int64)
         # First-layer accumulator of the eval network, kept current by push/pop.
-        self.acc = np.zeros(accumulator.HIDDEN, dtype=np.float64)
-        self.acc_stack = np.zeros((core.MAX_UNDO, accumulator.HIDDEN), dtype=np.float64)
+        hidden = int(network.W1T.shape[1])
+        self.acc = np.zeros(hidden, dtype=np.float64)
+        self.acc_stack = np.zeros((core.MAX_UNDO, hidden), dtype=np.float64)
         # Per-ply move/key buffers for the compiled quiescence search (no per-node allocation).
         self.qmoves = np.zeros((128, core.MAX_MOVES), dtype=np.int64)
         self.qkeys = np.zeros((128, core.MAX_MOVES), dtype=np.int64)

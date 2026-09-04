@@ -50,6 +50,31 @@ def order_moves_array(
 
 
 @njit(cache=False)
+def order_moves_history(
+    state: np.ndarray,
+    moves: np.ndarray,
+    n: int,
+    tt_move: int,
+    killer0: int,
+    killer1: int,
+    history: np.ndarray,
+) -> np.ndarray:
+    """order_moves_array with quiets ranked by the history table (side, from, to)
+    instead of generation order."""
+    keys = _keys(state, moves, n, tt_move, killer0, killer1)
+    side = int(state[12])
+    for i in range(n):
+        if keys[i] == 0:
+            m = moves[i]
+            keys[i] = history[side, core.move_from(m), core.move_to(m)]
+    order = np.argsort(-keys, kind="mergesort")
+    out = np.empty(n, dtype=np.int64)
+    for i in range(n):
+        out[i] = moves[order[i]]
+    return out
+
+
+@njit(cache=False)
 def order_captures_array(state: np.ndarray, moves: np.ndarray, n: int) -> np.ndarray:
     """Quiescence ordering: captures by SEE first, any evasions after."""
     keys = np.empty(n, dtype=np.int64)

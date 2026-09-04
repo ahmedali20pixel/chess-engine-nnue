@@ -1059,6 +1059,36 @@ python-chess engine, identical decisions at every step, and the corpus at platfo
 budget reaches depth 5-7. The next multiple would need the negamax and the TT inside
 numba (a fixed-size table), which is a different project than a port.
 
+## Second pass, all roles (user: maximum change now)
+
+- **Eval**: `training/train_sparse.py` -- NNUE-style trainer (EmbeddingBag first layer
+  over piece-square indices, dense side/material columns), so millions of positions fit
+  and an epoch takes seconds; hidden size is a parameter; exports the runtime layout.
+  A 3.2M-position Lichess set is streaming to `data/lichess_eval_large.jsonl`
+  (`build_dataset --output`). Runs planned on one trainer/split: 256-hidden on 917k
+  (control), 256 on 3.2M (data volume), 512 on 3.2M (capacity). Runtime hidden size
+  now comes from the weights (`accumulator`, `Position`, `nn_eval_ext`), and
+  `network.select_file()` loads a lab network for arena candidates.
+- **Search**: LMR and the history heuristic re-implemented on the bitboard search
+  behind flags (`LMR`, `HISTORY` in engine_bb/search.py; `order_moves_history` in
+  ordering_nb) for a retest at depth 5-7, where their category may have changed.
+- **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
+  **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
+  +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
+  tactical 8/8 with LMR on. Arena vs V8 pending (CPU). The python-chess-era rejection
+  (3-4-8) was a depth-3 phenomenon.
+- **Throughput**: `engine_bb/negamax_nb.py` -- the whole tree below the root in numba:
+  array transposition table (2^20 entries, uint64 keys, always-replace), killers and
+  history as arrays, null move, check extension, optional LMR, compiled quiescence at
+  the leaves; `nogil`, with an **abort flag checked every node** that a timer thread
+  raises at the deadline (and the ponder stop raises from the main thread), so the
+  iteration is discarded exactly as TimeUp did. Depth 6 on six corpus positions:
+  Python negamax 1,387,145 nodes / 5.14s = 270k nps; compiled 1,374,704 nodes / 3.48s
+  = **395k nps**, same root move 6/6, score deltas all 0, node ratios 0.98-1.00 (array
+  TT replacement). Cumulative over the python-chess engine: **7.2x**.
+- **Clock**: reserve retest at the real control, running. **Verification**: 5,000-game
+  differential, running.
+
 ## Release role -- lock protocol (pre-registered)
 
 - Feature work ends **Sep 10 22:00**. Nothing merges after that; only a rollback.

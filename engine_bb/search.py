@@ -11,6 +11,7 @@ python-chess appears only at get_move's FEN parse and inside the tablebase bridg
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 
@@ -19,7 +20,7 @@ import numpy as np
 from bitboard import core
 from bitboard.position import Position, move_uci
 from engine.constants import INF, MATE, MAX_PLY, PIECE_VALUE
-from engine_bb import network
+from engine_bb import negamax_nb, network
 from engine_bb.clock import budget_seconds
 from engine_bb.eval import evaluate_position, evaluate_state
 from engine_bb.ordering import (
@@ -30,7 +31,11 @@ from engine_bb.ordering import (
     new_killers,
     record_killer,
 )
-from engine_bb.ordering_nb import order_captures_array, order_moves_array
+from engine_bb.ordering_nb import (
+    order_captures_array,
+    order_moves_array,
+    order_moves_history,
+)
 from engine_bb.qsearch_nb import quiescence as compiled_quiescence
 from engine_bb.see import see
 from engine_bb.tablebase import probe_move
@@ -46,6 +51,15 @@ ASPIRATION_MARGIN = 40
 ASPIRATION_MAX = 320
 MATE_THRESHOLD = MATE - MAX_PLY
 COMPILED_QUIESCENCE = True  # False = the Python _quiescence below (kept for equivalence tests)
+# The whole tree below the root in numba (negamax_nb). The Python _negamax stays for the
+# equivalence tests; the compiled path is judged by corpus, tactics and arena.
+COMPILED_NEGAMAX = os.environ.get("AICHESS_PY_NEGAMAX") != "1"
+# Search Engineer's retest at depth 5-7 (both failed on the python-chess engine at depth
+# 3-5). Off by default until the arena says otherwise; the equivalence tests keep both off.
+LMR = os.environ.get("AICHESS_LMR") == "1"
+HISTORY = os.environ.get("AICHESS_HISTORY") == "1"
+LMR_MIN_DEPTH = 3
+LMR_FULL_DEPTH_MOVES = 3
 _EXTRA = np.zeros(12, dtype=np.int64)
 
 
@@ -83,9 +97,21 @@ class Searcher:
         self.tt = TranspositionTable()
         self.position_visits: dict[int, set[int]] = {}
         self._stop: threading.Event | None = None
+        self.history = np.zeros((2, 64, 64), dtype=np.int64)
+        # Compiled-search state: array TT, killers, per-ply move buffers, abort flag.
+        self.tt_arrays = negamax_nb.new_tables()
+        self.killers_nb = np.zeros((KILLERS_CAPACITY, 2), dtype=np.int32)
+        self.moves_stack = np.zeros((128, core.MAX_MOVES), dtype=np.int64)
+        self.abort = np.zeros(1, dtype=np.int64)
 
     def _stopped(self) -> bool:
         return self._stop is not None and self._stop.is_set()
+
+    def request_stop(self) -> None:
+        """Ask a running search (Python or compiled, on any thread) to stop now."""
+        self.abort[0] = 1
+        if self._stop is not None:
+            self._stop.set()
 
     # ------------------------------------------------------------ pondering
 
@@ -101,6 +127,7 @@ class Searcher:
         if not position.legal_moves() or probe_move(position) != NO_MOVE:
             return
         self._stop = stop
+        self.abort[0] = 0
         nodes = [0]
         depth = 1
         previous: int | None = None
@@ -118,6 +145,7 @@ class Searcher:
             depth -= 1
         finally:
             self._stop = None
+            self.abort[0] = 0
         print(
             f"ponder depth={depth} nodes={nodes[0]} time={time.monotonic() - started:.2f}s",
             flush=True,
@@ -151,6 +179,12 @@ class Searcher:
         depth = 1
         started = time.monotonic()
         previous: int | None = None
+        self.history[:] = 0
+        self.killers_nb[:] = 0
+        self.abort[0] = 0
+        timer = threading.Timer(budget_s, self._set_abort)
+        timer.daemon = True
+        timer.start()
         try:
             while depth <= MAX_PLY:
                 killers = new_killers()
@@ -164,6 +198,9 @@ class Searcher:
                 depth += 1
         except TimeUp:
             depth -= 1
+        finally:
+            timer.cancel()
+            self.abort[0] = 0
 
         self.position_visits.setdefault(position_key, set()).add(best_move)
         elapsed = max(time.monotonic() - started, 1e-6)
@@ -173,6 +210,36 @@ class Searcher:
             flush=True,
         )
         return move_uci(best_move)
+
+    def _set_abort(self) -> None:
+        self.abort[0] = 1
+
+    def _child_score(
+        self,
+        position: Position,
+        depth: int,
+        alpha: int,
+        beta: int,
+        deadline: float,
+        nodes: list[int],
+        killers: Killers,
+    ) -> int:
+        """Score of the position after a root move (mover's perspective at ply 1),
+        through the compiled tree or the Python one."""
+        if not COMPILED_NEGAMAX:
+            return self._negamax(position, depth, alpha, beta, 1, deadline, nodes, killers)
+        counter = np.zeros(1, dtype=np.int64)
+        score = negamax_nb.negamax(
+            position.state, position.undo, position.acc, position.acc_stack, depth, alpha,
+            beta, 1, counter, self.abort, self.tt_arrays, self.killers_nb, self.history,
+            (network.W1T, network.W2, network.B2, network.W3, network.B3),
+            network.CORRECTION_WEIGHT, network.EXTENDED, network.CAP, _EXTRA,
+            position.qmoves, position.qkeys, self.moves_stack, LMR, HISTORY,
+        )
+        nodes[0] += int(counter[0])
+        if score == negamax_nb.ABORTED or score == -negamax_nb.ABORTED:
+            raise TimeUp
+        return score
 
     def _first_move_score(
         self,
@@ -184,11 +251,13 @@ class Searcher:
         killers: Killers,
     ) -> int:
         if previous is None or abs(previous) >= MATE - MAX_PLY:
-            return -self._negamax(position, depth - 1, -INF, INF, 1, deadline, nodes, killers)
+            return -self._child_score(position, depth - 1, -INF, INF, deadline, nodes, killers)
         margin = ASPIRATION_MARGIN
         lower, upper = previous - margin, previous + margin
         while True:
-            score = -self._negamax(position, depth - 1, -upper, -lower, 1, deadline, nodes, killers)
+            score = -self._child_score(
+                position, depth - 1, -upper, -lower, deadline, nodes, killers
+            )
             if score <= lower:
                 lower = -INF if margin >= ASPIRATION_MAX else lower - margin * 2
             elif score >= upper:
@@ -197,9 +266,7 @@ class Searcher:
                 return score
             margin *= 2
             if lower == -INF and upper == INF:
-                return -self._negamax(
-                    position, depth - 1, -INF, INF, 1, deadline, nodes, killers
-                )
+                return -self._child_score(position, depth - 1, -INF, INF, deadline, nodes, killers)
 
     def _search_root(
         self,
@@ -232,12 +299,12 @@ class Searcher:
                     )
                 else:
                     bar = alpha + penalty
-                    score = -self._negamax(
-                        position, depth - 1, -bar - 1, -bar, 1, deadline, nodes, killers
+                    score = -self._child_score(
+                        position, depth - 1, -bar - 1, -bar, deadline, nodes, killers
                     )
                     if score > bar:
-                        score = -self._negamax(
-                            position, depth - 1, -INF, -bar, 1, deadline, nodes, killers
+                        score = -self._child_score(
+                            position, depth - 1, -INF, -bar, deadline, nodes, killers
                         )
             finally:
                 position.pop()
@@ -248,6 +315,11 @@ class Searcher:
             if score > alpha:
                 alpha = score
         self.tt.store(key, (depth, _tt_store_score(best_score, 0), EXACT, best_move))
+        if COMPILED_NEGAMAX:
+            negamax_nb.tt_store(
+                self.tt_arrays, np.uint64(key), depth, _tt_store_score(best_score, 0), EXACT,
+                best_move,
+            )
         return best_score, best_move
 
     # ------------------------------------------------------------- negamax
@@ -322,25 +394,48 @@ class Searcher:
                     alpha, beta, ply, counter,
                     (network.W1T, network.W2, network.B2, network.W3, network.B3),
                     network.CORRECTION_WEIGHT, position.qmoves, position.qkeys,
-                    network.EXTENDED, network.CAP, _EXTRA,
+                    network.EXTENDED, network.CAP, _EXTRA, self.abort,
                 )
                 nodes[0] += int(counter[0])
                 return score
             return self._quiescence(position, alpha, beta, ply, deadline, nodes)
 
         killer_pair = killers[ply]
-        ordered = order_moves_array(
-            state, moves, n, tt_move, killer_pair[0], killer_pair[1]
-        ).tolist()
+        if HISTORY:
+            ordered = order_moves_history(
+                state, moves, n, tt_move, killer_pair[0], killer_pair[1], self.history
+            ).tolist()
+        else:
+            ordered = order_moves_array(
+                state, moves, n, tt_move, killer_pair[0], killer_pair[1]
+            ).tolist()
         original_alpha = alpha
         best_score = -INF
         best_move = ordered[0]
-        for move in ordered:
+        for index, move in enumerate(ordered):
+            reduce = (
+                LMR
+                and depth >= LMR_MIN_DEPTH
+                and index >= LMR_FULL_DEPTH_MOVES
+                and not in_check
+                and core.move_promo(move) == 0
+                and not is_capture(move)
+                and not position.gives_check(move)
+            )
             position.push(move)
             try:
-                score = -self._negamax(
-                    position, depth - 1, -beta, -alpha, ply + 1, deadline, nodes, killers
-                )
+                if reduce:
+                    score = -self._negamax(
+                        position, depth - 2, -alpha - 1, -alpha, ply + 1, deadline, nodes, killers
+                    )
+                    if score > alpha:
+                        score = -self._negamax(
+                            position, depth - 1, -beta, -alpha, ply + 1, deadline, nodes, killers
+                        )
+                else:
+                    score = -self._negamax(
+                        position, depth - 1, -beta, -alpha, ply + 1, deadline, nodes, killers
+                    )
             finally:
                 position.pop()
             if score > best_score:
@@ -351,6 +446,10 @@ class Searcher:
             if alpha >= beta:
                 if not is_capture(move):
                     record_killer(killers, ply, move)
+                    if HISTORY:
+                        side = int(state[12])
+                        frm, to = core.move_from(move), core.move_to(move)
+                        self.history[side, frm, to] += depth * depth
                 break
 
         flag = EXACT

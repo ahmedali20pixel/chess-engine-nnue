@@ -42,6 +42,7 @@ def _stop_pondering() -> None:
     if _ponder_thread is None:
         return
     _ponder_stop.set()
+    _searcher.request_stop()
     _ponder_thread.join()
     _ponder_thread = None
 

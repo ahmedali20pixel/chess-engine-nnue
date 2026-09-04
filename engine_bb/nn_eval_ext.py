@@ -15,7 +15,7 @@ from numba import njit
 from bitboard import core
 from engine.features import FEATURE_COUNT, MATERIAL_INDEX, MATERIAL_SCALE, SIDE_TO_MOVE_INDEX
 from engine.features_ext import EXTRA_COUNT, FEATURE_SCALE
-from engine_bb.accumulator import HIDDEN, core_value
+from engine_bb.accumulator import core_value
 from engine_bb.features_nb import extra_features
 
 # Experimental networks live under data/eval_lab (not packaged) until one is accepted;
@@ -61,10 +61,11 @@ def forward_ext(
         sign = 1 if plane < 6 else -1
         material += sign * core_value(plane) * core.popcount(state[plane])
     extra_features(state, extra)
-    hidden = np.empty(HIDDEN, dtype=np.float64)
+    size = acc.shape[0]
+    hidden = np.empty(size, dtype=np.float64)
     white_to_move = int(state[12]) == 0
     material_feature = material / MATERIAL_SCALE
-    for j in range(HIDDEN):
+    for j in range(size):
         h = acc[j] + w1t[MATERIAL_INDEX, j] * material_feature
         if white_to_move:
             h += w1t[SIDE_TO_MOVE_INDEX, j]
@@ -74,7 +75,7 @@ def forward_ext(
     out = b3
     for i in range(32):
         s = b2[i]
-        for j in range(HIDDEN):
+        for j in range(size):
             s += w2[i, j] * hidden[j]
         if s > 0.0:
             out += w3[i] * s

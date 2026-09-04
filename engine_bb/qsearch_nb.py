@@ -65,7 +65,7 @@ def _sort_desc(moves: np.ndarray, keys: np.ndarray, n: int) -> None:
         keys[j + 1] = k
 
 
-@njit(cache=False)
+@njit(cache=False, nogil=True)
 def quiescence(
     state: np.ndarray,
     undo: np.ndarray,
@@ -82,10 +82,15 @@ def quiescence(
     extended: bool,
     cap: float,
     extra: np.ndarray,
+    abort: np.ndarray,
 ) -> int:
     """scratch_moves / scratch_keys are per-ply buffers (rows indexed by ply) owned by
-    the Position, so no node allocates. extended/cap/extra select the network."""
+    the Position, so no node allocates. extended/cap/extra select the network. abort[0]
+    != 0 (set by a timer or the ponder stop from another thread) ends the search: the
+    value returned is then meaningless and the caller discards the iteration."""
     nodes[0] += 1
+    if abort[0] != 0:
+        return 0
     w1t = weights[0]
     row = ply if ply < scratch_moves.shape[0] else scratch_moves.shape[0] - 1
     moves = scratch_moves[row]
@@ -130,7 +135,7 @@ def quiescence(
         accumulator.push(state, undo, m, acc, acc_stack, w1t)
         score = -quiescence(
             state, undo, acc, acc_stack, -beta, -alpha, ply + 1, nodes, weights,
-            correction_weight, scratch_moves, scratch_keys, extended, cap, extra,
+            correction_weight, scratch_moves, scratch_keys, extended, cap, extra, abort,
         )
         accumulator.pop(state, undo, acc, acc_stack)
         if score >= beta:

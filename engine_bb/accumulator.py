@@ -23,7 +23,8 @@ HIDDEN = 256
 @njit(cache=False)
 def refresh(state: np.ndarray, w1t: np.ndarray, b1: np.ndarray, acc: np.ndarray) -> None:
     """acc = b1 + sum of the weight columns of every occupied piece-square."""
-    for j in range(HIDDEN):
+    hidden = acc.shape[0]
+    for j in range(hidden):
         acc[j] = b1[j]
     for plane in range(12):
         mask = state[plane]
@@ -31,7 +32,7 @@ def refresh(state: np.ndarray, w1t: np.ndarray, b1: np.ndarray, acc: np.ndarray)
         while mask:
             if mask & np.uint64(1):
                 row = w1t[plane * 64 + square]
-                for j in range(HIDDEN):
+                for j in range(hidden):
                     acc[j] += row[j]
             mask >>= np.uint64(1)
             square += 1
@@ -40,14 +41,14 @@ def refresh(state: np.ndarray, w1t: np.ndarray, b1: np.ndarray, acc: np.ndarray)
 @njit(cache=False)
 def _add(acc: np.ndarray, w1t: np.ndarray, feature: int) -> None:
     row = w1t[feature]
-    for j in range(HIDDEN):
+    for j in range(acc.shape[0]):
         acc[j] += row[j]
 
 
 @njit(cache=False)
 def _sub(acc: np.ndarray, w1t: np.ndarray, feature: int) -> None:
     row = w1t[feature]
-    for j in range(HIDDEN):
+    for j in range(acc.shape[0]):
         acc[j] -= row[j]
 
 
@@ -63,7 +64,7 @@ def push(
     """core.make plus the accumulator update. Saves the pre-move accumulator on
     acc_stack[depth] so pop can restore it with a copy."""
     depth = int(state[18])
-    for j in range(HIDDEN):
+    for j in range(acc.shape[0]):
         acc_stack[depth, j] = acc[j]
 
     stm = int(state[12])
@@ -100,7 +101,7 @@ def push(
 def pop(state: np.ndarray, undo: np.ndarray, acc: np.ndarray, acc_stack: np.ndarray) -> None:
     core.unmake(state, undo)
     depth = int(state[18])
-    for j in range(HIDDEN):
+    for j in range(acc.shape[0]):
         acc[j] = acc_stack[depth, j]
 
 
@@ -132,11 +133,12 @@ def forward_from_accumulator(
         sign = 1 if plane < 6 else -1
         material += sign * value * core.popcount(state[plane])
     material_feature = material / 1000.0
-    hidden = np.empty(HIDDEN, dtype=np.float64)
+    size = acc.shape[0]
+    hidden = np.empty(size, dtype=np.float64)
     stm_row = w1t[768]
     mat_row = w1t[769]
     white_to_move = int(state[12]) == 0
-    for j in range(HIDDEN):
+    for j in range(size):
         h = acc[j] + mat_row[j] * material_feature
         if white_to_move:
             h += stm_row[j]
@@ -144,7 +146,7 @@ def forward_from_accumulator(
     out = b3
     for i in range(32):
         s = b2[i]
-        for j in range(HIDDEN):
+        for j in range(size):
             s += w2[i, j] * hidden[j]
         if s > 0.0:
             out += w3[i] * s

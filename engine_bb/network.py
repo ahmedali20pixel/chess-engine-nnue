@@ -29,6 +29,22 @@ EXTENDED = False
 CORRECTION_WEIGHT = 0.6
 
 
+def select_file(path: str, correction_weight: float = 1.0) -> None:
+    """Load a base-layout (770-input) network from an npz -- lab candidates."""
+    global NAME, W1T, B1, W2, B2, W3, B3, CAP, EXTENDED, CORRECTION_WEIGHT
+    raw = np.load(path)
+    W1T = np.ascontiguousarray(raw["w1t"])
+    B1 = np.ascontiguousarray(raw["b1"])
+    W2 = np.ascontiguousarray(raw["w2"])
+    B2 = np.ascontiguousarray(raw["b2"])
+    W3 = np.ascontiguousarray(raw["w3"])
+    B3 = float(raw["b3"])
+    CAP = float(raw["cap"]) if "cap" in raw else 200.0
+    EXTENDED = False
+    CORRECTION_WEIGHT = correction_weight
+    NAME = path
+
+
 def select(name: str) -> None:
     global NAME, W1T, B1, W2, B2, W3, B3, CAP, EXTENDED, CORRECTION_WEIGHT
     if name == "ext":
