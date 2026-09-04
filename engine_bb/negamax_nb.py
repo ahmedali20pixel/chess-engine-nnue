@@ -18,6 +18,8 @@ from numba import njit
 from bitboard import core
 from engine.constants import INF, MATE, MAX_PLY
 from engine_bb import accumulator
+from engine_bb.accumulator import forward_from_accumulator
+from engine_bb.nn_eval_ext import forward_ext
 from engine_bb.ordering_nb import order_moves_history
 from engine_bb.qsearch_nb import quiescence
 from engine_bb.see import see  # noqa: F401  (compiled dependency of ordering)
@@ -30,6 +32,10 @@ NULL_MOVE_MIN_DEPTH = 3
 NULL_MOVE_REDUCTION = 2
 LMR_MIN_DEPTH = 3
 LMR_FULL_DEPTH_MOVES = 3
+# Futility pruning at the last two plies: a quiet move that does not give check is not
+# searched when the static eval plus a margin cannot reach alpha. Standard; gated.
+FUTILITY_MARGIN_1 = 200
+FUTILITY_MARGIN_2 = 450
 ABORTED = -INF - 1  # sentinel: abort flag seen, result invalid
 
 TT_BITS = 20
@@ -111,6 +117,7 @@ def negamax(
     moves_stack: np.ndarray,
     use_lmr: bool,
     use_history: bool,
+    use_futility: bool,
 ) -> int:
     nodes[0] += 1
     if abort[0] != 0:
@@ -145,7 +152,7 @@ def negamax(
         null_score = -negamax(
             state, undo, acc, acc_stack, depth - 1 - NULL_MOVE_REDUCTION, -beta, -beta + 1,
             ply + 1, nodes, abort, tt, killers, history, weights, correction_weight,
-            extended, cap, extra, qmoves, qkeys, moves_stack, use_lmr, use_history,
+            extended, cap, extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
         )
         core.unmake_null(state, undo)
         if null_score == -ABORTED or null_score == ABORTED:
@@ -175,9 +182,31 @@ def negamax(
     best_score = -INF
     best_move = int(ordered[0])
     w1t = weights[0]
+    futile = False
+    if use_futility and depth <= 2 and not in_check and abs(alpha) < MATE_THRESHOLD:
+        margin = FUTILITY_MARGIN_1 if depth == 1 else FUTILITY_MARGIN_2
+        w2 = weights[1]
+        b2 = weights[2]
+        w3 = weights[3]
+        b3 = weights[4]
+        if extended:
+            output, material = forward_ext(state, acc, extra, w1t, w2, b2, w3, b3, cap)
+        else:
+            output, material = forward_from_accumulator(state, acc, w1t, w2, b2, w3, b3)
+        white_score = material + correction_weight * (output - material)
+        static = int(white_score if int(state[12]) == 0 else -white_score)
+        futile = static + margin <= alpha
     for index in range(n):
         move = int(ordered[index])
         is_cap = (core.move_flags(move) & core.FLAG_CAPTURE) != 0
+        if (
+            futile
+            and index > 0
+            and not is_cap
+            and core.move_promo(move) == 0
+            and not core.gives_check(state, undo, move)
+        ):
+            continue
         reduce = (
             use_lmr
             and depth >= LMR_MIN_DEPTH
@@ -192,19 +221,19 @@ def negamax(
             score = -negamax(
                 state, undo, acc, acc_stack, depth - 2, -alpha - 1, -alpha, ply + 1, nodes,
                 abort, tt, killers, history, weights, correction_weight, extended, cap,
-                extra, qmoves, qkeys, moves_stack, use_lmr, use_history,
+                extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
             )
             if score != -ABORTED and score != ABORTED and score > alpha:
                 score = -negamax(
                     state, undo, acc, acc_stack, depth - 1, -beta, -alpha, ply + 1, nodes,
                     abort, tt, killers, history, weights, correction_weight, extended,
-                    cap, extra, qmoves, qkeys, moves_stack, use_lmr, use_history,
+                    cap, extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
                 )
         else:
             score = -negamax(
                 state, undo, acc, acc_stack, depth - 1, -beta, -alpha, ply + 1, nodes,
                 abort, tt, killers, history, weights, correction_weight, extended, cap,
-                extra, qmoves, qkeys, moves_stack, use_lmr, use_history,
+                extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
             )
         accumulator.pop(state, undo, acc, acc_stack)
         if score == -ABORTED or score == ABORTED:

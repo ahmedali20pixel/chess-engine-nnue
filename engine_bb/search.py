@@ -58,6 +58,7 @@ COMPILED_NEGAMAX = os.environ.get("AICHESS_PY_NEGAMAX") != "1"
 # 3-5). Off by default until the arena says otherwise; the equivalence tests keep both off.
 LMR = os.environ.get("AICHESS_LMR") == "1"
 HISTORY = os.environ.get("AICHESS_HISTORY") == "1"
+FUTILITY = os.environ.get("AICHESS_FUTILITY") == "1"
 LMR_MIN_DEPTH = 3
 LMR_FULL_DEPTH_MOVES = 3
 _EXTRA = np.zeros(12, dtype=np.int64)
@@ -234,7 +235,7 @@ class Searcher:
             beta, 1, counter, self.abort, self.tt_arrays, self.killers_nb, self.history,
             (network.W1T, network.W2, network.B2, network.W3, network.B3),
             network.CORRECTION_WEIGHT, network.EXTENDED, network.CAP, _EXTRA,
-            position.qmoves, position.qkeys, self.moves_stack, LMR, HISTORY,
+            position.qmoves, position.qkeys, self.moves_stack, LMR, HISTORY, FUTILITY,
         )
         nodes[0] += int(counter[0])
         if score == negamax_nb.ABORTED or score == -negamax_nb.ABORTED:

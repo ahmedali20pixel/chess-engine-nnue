@@ -1082,6 +1082,11 @@ numba (a fixed-size table), which is a different project than a port.
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
   tactical 8/8 with LMR on. Arena vs V8 pending (CPU). The python-chess-era rejection
   (3-4-8) was a depth-3 phenomenon.
+- **Futility pruning** (last two plies, quiet non-checking moves skipped when the
+  static eval plus 200/450cp cannot reach alpha; flag `AICHESS_FUTILITY`) in the
+  compiled search: depth 7 on six corpus positions, nodes **0.57x** with identical
+  moves and scores (all deltas 0); LMR 0.18x (deltas -31/+4/-1/0/+1/-3); both
+  **0.13x** (5.0s vs 31.5s). Gates below.
 - **Throughput**: `engine_bb/negamax_nb.py` -- the whole tree below the root in numba:
   array transposition table (2^20 entries, uint64 keys, always-replace), killers and
   history as arrays, null move, check extension, optional LMR, compiled quiescence at
