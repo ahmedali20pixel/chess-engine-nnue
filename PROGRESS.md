@@ -1085,6 +1085,55 @@ the trade-off it lost on; the Eval role's relabelling was shown pointless (label
 already deep-engine quality) and its feature/retrain work is a multi-hour project
 that starts after this release, with the corpus and arena as its gates.
 
+## Bitboard build -- latent flag risk found and fixed (post-release review)
+
+The corpus test against the port suddenly reported `depth=1 nodes=256 time=3.43s`
+for its first case. Cause: `warm_up()` compiled the board's paths at import, but the
+search's own compiled paths -- ordering, SEE, the accumulator, the compiled
+quiescence, the network forward -- were first compiled inside the first `get_move`,
+about 3s before the first node, where the clock is running and the deadline is not
+yet checked. At a 120s clock the 4s budget hid it; at a low first clock it would have
+been a flag. Fix: `agent_entry` now runs two throwaway searches at import (a
+middlegame and a tablebase position), so every path compiles in the init budget:
+init **6.3s** here (~12.6s at 2x, inside 60s); a fresh process's first move at an
+800ms clock replies in 408ms, at 300ms in 160ms. The tests do the same warm-up.
+V8 re-frozen with the fix (below). Lesson recorded: "warm-up" must exercise the
+search, not just the board.
+
+## Eval track (Eval role) -- extended inputs
+
+`engine/features_ext.py`: twelve handcrafted inputs (per side: shelter pawns in
+front of the king, open files beside it, passed pawns, most advanced passed pawn,
+pseudo-legal mobility, castling rights) appended to the 770; `engine_bb/features_nb.py`
+computes the same integers from the bitboards (pinned to the Python reference on 3,000
+random-walk positions after one fix: the non-mover cannot use the en-passant square).
+`training/prepare_ext.py` encoded 913,707 positions (Lichess subset + self-play + GM)
+into 782-vectors; `training/train_ext.py` trains the same 256-32-1 architecture on
+them with `--inputs 770|782` so the control and the candidate share the split.
+First run (12 epochs) on the held-out 45,685: ext MAE 196.3 / sign 0.741 vs the shipped
+base net's 171.6 / 0.779 -- but the base net had 200 epochs (and may have seen part of
+this split), so two 200-epoch runs on the identical split are the fair comparison:
+running. Runtime: `engine_bb/network.py` selects base or ext at call time (Position's
+accumulator, eval, compiled quiescence all read it); the agent selects ext at import
+only when its weights ship; the equivalence tests select base.
+
+**Verdict, 200 epochs each on the identical split (45,685 held out):** extended
+782-input net val MAE **189.9cp, sign 0.764**; 770-input control **189.2cp, sign
+0.761**. Indistinguishable. The twelve handcrafted inputs add nothing measurable to a
+256-32-1 net on these labels -- either the net already extracts them from the squares
+or the labels do not reward them at this capacity. (The shipped base net's 171.6 on
+this split is in-sample: its own 95% training split overlapped these rows.) **Not
+shipped.** What would move the eval is capacity and data volume, which trade against
+the nodes/s the whole day was spent winning; that is a decision for after the final,
+not before it.
+
+Process slip caught during the re-freeze: the extended weights had been written into
+`weights/`, which `make zip` packages wholesale, and `agent_entry` selects the
+extended net whenever its weights are present -- so the re-frozen V8 briefly carried
+an un-arena'd network (the sandbox showed it choosing Round-13's 12.Nh2). Fixed:
+experimental networks now live in `data/eval_lab/` (gitignored, never packaged); only
+an accepted network is copied into `weights/`. V8 re-frozen on the base net.
+
 ## V8 = the bitboard engine -- frozen, validated (not uploaded yet)
 
 `v8_baseline/`, `submission_v8.zip`: 35,000,931 bytes zipped / 36,221,659 unzipped,

@@ -18,6 +18,8 @@ from engine.features_ext import EXTRA_COUNT, FEATURE_SCALE
 from engine_bb.accumulator import HIDDEN, core_value
 from engine_bb.features_nb import extra_features
 
+# Experimental networks live under data/eval_lab (not packaged) until one is accepted;
+# an accepted one is copied to weights/eval_ext_weights.npz, which is what ships.
 _WEIGHTS_PATH = Path(__file__).resolve().parent.parent / "weights" / "eval_ext_weights.npz"
 
 

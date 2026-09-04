@@ -14,6 +14,12 @@ from typing import Any
 if os.environ.get("AICHESS_ENGINE") == "bb":
     import engine_bb.search as search_module
     from engine_bb.search import Searcher
+
+    # Compile every jitted search path now, as the agent does at import, so the first
+    # timed test does not spend its budget on JIT.
+    Searcher().choose_move(
+        "r1bq1rk1/pp2ppbp/2np1np1/2p5/2P4P/2NP1NP1/PP2PPB1/R1BQK2R w KQ - 0 8", 6000
+    )
 else:
     import engine.search as search_module  # type: ignore[no-redef]
     from engine.search import Searcher  # type: ignore[assignment]

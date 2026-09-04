@@ -9,8 +9,7 @@ from __future__ import annotations
 import numpy as np
 
 from bitboard import core
-from engine.nn_eval import _B1, _W1T
-from engine_bb import accumulator
+from engine_bb import accumulator, network
 
 PIECE_CHARS = "PNBRQKpnbrqk"
 PROMO_CHARS = {1: "n", 2: "b", 3: "r", 4: "q"}
@@ -87,7 +86,7 @@ class Position:
         s[16] = fullmove
         s[18] = 0
         s[17] = core.compute_key(s)
-        accumulator.refresh(s, _W1T, _B1, self.acc)
+        accumulator.refresh(s, network.W1T, network.B1, self.acc)
 
     def fen(self) -> str:
         s = self.state
@@ -165,7 +164,7 @@ class Position:
         return moves
 
     def push(self, m: int) -> None:
-        accumulator.push(self.state, self.undo, m, self.acc, self.acc_stack, _W1T)
+        accumulator.push(self.state, self.undo, m, self.acc, self.acc_stack, network.W1T)
 
     def pop(self) -> None:
         accumulator.pop(self.state, self.undo, self.acc, self.acc_stack)

@@ -27,16 +27,18 @@ from engine.features_ext import EXTENDED_COUNT
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 FEATURES = DATA_DIR / "features_ext.npz"
 WEIGHTS_DIR = Path(__file__).resolve().parent.parent / "weights"
-ONNX_PATH = WEIGHTS_DIR / "eval_ext.onnx"
-NPZ_PATH = WEIGHTS_DIR / "eval_ext_weights.npz"
+LAB_DIR = DATA_DIR / "eval_lab"
+ONNX_PATH = LAB_DIR / "eval_ext.onnx"
+NPZ_PATH = LAB_DIR / "eval_ext_weights.npz"
 
 
 class EvalNetExt(nn.Module):
-    def __init__(self, cap: float) -> None:
+    def __init__(self, cap: float, inputs: int = EXTENDED_COUNT) -> None:
         super().__init__()
         self.cap = cap
+        self.inputs = inputs
         self.net = nn.Sequential(
-            nn.Linear(EXTENDED_COUNT, 256),
+            nn.Linear(inputs, 256),
             nn.ReLU(),
             nn.Linear(256, 32),
             nn.ReLU(),
@@ -48,17 +50,23 @@ class EvalNetExt(nn.Module):
         return material + self.cap * torch.tanh(self.net(x))
 
 
-def train(epochs: int, batch_size: int, lr: float, cap: float, threads: int) -> EvalNetExt:
+def train(
+    epochs: int, batch_size: int, lr: float, cap: float, threads: int, inputs: int
+) -> EvalNetExt:
+    """inputs=770 trains the base architecture on the same split -- the control."""
     torch.set_num_threads(threads)
     torch.manual_seed(0)
     data = np.load(FEATURES)
-    x_train = torch.from_numpy(data["x_train"])
+    x_train = torch.from_numpy(np.ascontiguousarray(data["x_train"][:, :inputs]))
     y_train = torch.from_numpy(data["y_train"]).unsqueeze(1)
-    x_val = torch.from_numpy(data["x_val"])
+    x_val = torch.from_numpy(np.ascontiguousarray(data["x_val"][:, :inputs]))
     y_val = torch.from_numpy(data["y_val"]).unsqueeze(1)
-    print(f"{len(x_train):,} train / {len(x_val):,} val rows, cap {cap}", flush=True)
+    print(
+        f"{len(x_train):,} train / {len(x_val):,} val rows, cap {cap}, inputs {inputs}",
+        flush=True,
+    )
 
-    model = EvalNetExt(cap)
+    model = EvalNetExt(cap, inputs)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-5)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
     loss_fn = nn.MSELoss()
@@ -99,28 +107,28 @@ def train(epochs: int, batch_size: int, lr: float, cap: float, threads: int) -> 
     return model
 
 
-def export(model: EvalNetExt) -> None:
-    WEIGHTS_DIR.mkdir(exist_ok=True)
+def export(model: EvalNetExt, onnx_path: Path = ONNX_PATH, npz_path: Path = NPZ_PATH) -> None:
+    LAB_DIR.mkdir(exist_ok=True)
     model.eval()
-    dummy = torch.zeros(1, EXTENDED_COUNT)
+    dummy = torch.zeros(1, model.inputs)
     torch.onnx.export(
-        model, dummy, str(ONNX_PATH), input_names=["features"], output_names=["value"],
+        model, dummy, str(onnx_path), input_names=["features"], output_names=["value"],
         dynamic_axes={"features": {0: "batch"}, "value": {0: "batch"}}, opset_version=17,
         dynamo=False,
     )
     data = np.load(FEATURES)
-    sample = data["x_val"][:64]
+    sample = np.ascontiguousarray(data["x_val"][:64, : model.inputs])
     with torch.no_grad():
         torch_out = model(torch.from_numpy(sample)).numpy()
-    session = ort.InferenceSession(str(ONNX_PATH), providers=["CPUExecutionProvider"])
+    session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     (onnx_out,) = session.run(None, {"features": sample})
     max_diff = float(np.abs(torch_out - onnx_out).max())
-    print(f"exported {ONNX_PATH}; torch vs onnx max diff {max_diff:.6f}")
+    print(f"exported {onnx_path}; torch vs onnx max diff {max_diff:.6f}")
     if max_diff > 1e-3:
         raise SystemExit("onnx export does not match the torch model")
     layers = [m for m in model.net if isinstance(m, nn.Linear)]
     np.savez(
-        NPZ_PATH,
+        npz_path,
         w1t=np.ascontiguousarray(layers[0].weight.detach().numpy().T.astype(np.float32)),
         b1=layers[0].bias.detach().numpy().astype(np.float32),
         w2=np.ascontiguousarray(layers[1].weight.detach().numpy().astype(np.float32)),
@@ -129,7 +137,7 @@ def export(model: EvalNetExt) -> None:
         b3=np.float32(layers[2].bias.detach().numpy()[0]),
         cap=np.float32(model.cap),
     )
-    print(f"wrote {NPZ_PATH}")
+    print(f"wrote {npz_path}")
 
 
 def main() -> None:
@@ -139,11 +147,19 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--cap", type=float, default=200.0)
     parser.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) - 8))
+    parser.add_argument("--inputs", type=int, default=EXTENDED_COUNT, choices=(770, EXTENDED_COUNT))
+    parser.add_argument("--tag", type=str, default="")
     arguments = parser.parse_args()
     model = train(
-        arguments.epochs, arguments.batch_size, arguments.lr, arguments.cap, arguments.threads
+        arguments.epochs, arguments.batch_size, arguments.lr, arguments.cap,
+        arguments.threads, arguments.inputs,
     )
-    export(model)
+    suffix = arguments.tag
+    export(
+        model,
+        LAB_DIR / f"eval_ext{suffix}.onnx",
+        LAB_DIR / f"eval_ext{suffix}_weights.npz",
+    )
 
 
 if __name__ == "__main__":

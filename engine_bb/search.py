@@ -19,9 +19,9 @@ import numpy as np
 from bitboard import core
 from bitboard.position import Position, move_uci
 from engine.constants import INF, MATE, MAX_PLY, PIECE_VALUE
-from engine.nn_eval import _B2, _B3, _W1T, _W2, _W3
+from engine_bb import network
 from engine_bb.clock import budget_seconds
-from engine_bb.eval import CORRECTION_WEIGHT, evaluate_position, evaluate_state
+from engine_bb.eval import evaluate_position, evaluate_state
 from engine_bb.ordering import (
     KILLERS_CAPACITY,
     NO_MOVE,
@@ -45,8 +45,8 @@ NULL_MOVE_REDUCTION = 2
 ASPIRATION_MARGIN = 40
 ASPIRATION_MAX = 320
 MATE_THRESHOLD = MATE - MAX_PLY
-_WEIGHTS = (_W1T, _W2, _B2, _W3, float(_B3))
 COMPILED_QUIESCENCE = True  # False = the Python _quiescence below (kept for equivalence tests)
+_EXTRA = np.zeros(12, dtype=np.int64)
 
 
 def _tt_store_score(score: int, ply: int) -> int:
@@ -319,8 +319,10 @@ class Searcher:
                 counter = np.zeros(1, dtype=np.int64)
                 score = compiled_quiescence(
                     state, position.undo, position.acc, position.acc_stack,
-                    alpha, beta, ply, counter, _WEIGHTS, CORRECTION_WEIGHT,
-                    position.qmoves, position.qkeys,
+                    alpha, beta, ply, counter,
+                    (network.W1T, network.W2, network.B2, network.W3, network.B3),
+                    network.CORRECTION_WEIGHT, position.qmoves, position.qkeys,
+                    network.EXTENDED, network.CAP, _EXTRA,
                 )
                 nodes[0] += int(counter[0])
                 return score

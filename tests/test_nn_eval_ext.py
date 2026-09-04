@@ -13,7 +13,7 @@ from bitboard.position import Position
 from engine.features_ext import encode_features_extended
 from engine_bb import accumulator, nn_eval_ext
 
-ONNX_PATH = Path(__file__).resolve().parent.parent / "weights" / "eval_ext.onnx"
+ONNX_PATH = Path(__file__).resolve().parent.parent / "data" / "eval_lab" / "eval_ext.onnx"
 
 
 @unittest.skipUnless(nn_eval_ext.available() and ONNX_PATH.exists(), "no extended model yet")

@@ -6,11 +6,32 @@ from __future__ import annotations
 
 import threading
 
+from engine_bb import network, nn_eval_ext
+
+if nn_eval_ext.available():
+    network.select("ext")
+
 from bitboard.position import Position, warm_up
 from engine_bb.ordering import NO_MOVE
 from engine_bb.search import Searcher
 
-warm_up()  # compile every jitted path inside the init budget
+warm_up()  # compile the board's jitted paths inside the init budget
+print(f"eval: {network.describe()}", flush=True)
+
+
+def _compile_search_paths() -> None:
+    """Run one short real search at import so every compiled path the search uses --
+    ordering, SEE, the accumulator, the quiescence search, the network forward -- is
+    compiled here, inside the 60s init budget, and never on the clock. Without this the
+    first get_move paid ~3s of JIT before its first node, which at a low clock is a
+    flag. A throwaway Searcher so the real one starts with an empty table."""
+    throwaway = Searcher()
+    middlegame = "r1bq1rk1/pp2ppbp/2np1np1/2p5/2P4P/2NP1NP1/PP2PPB1/R1BQK2R w KQ - 0 8"
+    throwaway.choose_move(middlegame, 6000)
+    throwaway.choose_move("8/8/8/3k4/8/8/4Q3/4K3 w - - 0 1", 1000)  # tablebase bridge path
+
+
+_compile_search_paths()
 _searcher = Searcher()
 _ponder_thread: threading.Thread | None = None
 _ponder_stop = threading.Event()

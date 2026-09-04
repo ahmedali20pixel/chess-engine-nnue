@@ -16,6 +16,7 @@ from bitboard import core
 from engine.constants import INF, MATE
 from engine_bb import accumulator
 from engine_bb.accumulator import forward_from_accumulator
+from engine_bb.nn_eval_ext import forward_ext
 from engine_bb.see import see
 
 DELTA_MARGIN = 200
@@ -28,9 +29,15 @@ def _evaluate(
     acc: np.ndarray,
     weights: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float],
     correction_weight: float,
+    extended: bool,
+    cap: float,
+    extra: np.ndarray,
 ) -> int:
     w1t, w2, b2, w3, b3 = weights
-    output, material = forward_from_accumulator(state, acc, w1t, w2, b2, w3, b3)
+    if extended:
+        output, material = forward_ext(state, acc, extra, w1t, w2, b2, w3, b3, cap)
+    else:
+        output, material = forward_from_accumulator(state, acc, w1t, w2, b2, w3, b3)
     white_score = material + correction_weight * (output - material)
     return int(white_score if int(state[12]) == 0 else -white_score)
 
@@ -72,9 +79,12 @@ def quiescence(
     correction_weight: float,
     scratch_moves: np.ndarray,
     scratch_keys: np.ndarray,
+    extended: bool,
+    cap: float,
+    extra: np.ndarray,
 ) -> int:
     """scratch_moves / scratch_keys are per-ply buffers (rows indexed by ply) owned by
-    the Position, so no node allocates."""
+    the Position, so no node allocates. extended/cap/extra select the network."""
     nodes[0] += 1
     w1t = weights[0]
     row = ply if ply < scratch_moves.shape[0] else scratch_moves.shape[0] - 1
@@ -90,7 +100,7 @@ def quiescence(
             keys[i] = 2_000_000 + see(state, m) if core.move_flags(m) & core.FLAG_CAPTURE else 0
         kept = n
     else:
-        stand_pat = _evaluate(state, acc, weights, correction_weight)
+        stand_pat = _evaluate(state, acc, weights, correction_weight, extended, cap, extra)
         if stand_pat >= beta:
             return stand_pat
         if stand_pat > alpha:
@@ -120,7 +130,7 @@ def quiescence(
         accumulator.push(state, undo, m, acc, acc_stack, w1t)
         score = -quiescence(
             state, undo, acc, acc_stack, -beta, -alpha, ply + 1, nodes, weights,
-            correction_weight, scratch_moves, scratch_keys,
+            correction_weight, scratch_moves, scratch_keys, extended, cap, extra,
         )
         accumulator.pop(state, undo, acc, acc_stack)
         if score >= beta:

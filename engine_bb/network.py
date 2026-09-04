@@ -2,32 +2,52 @@
 
   base  the 770-input net shipped since V5 (weights/eval_weights.npz); exact match to
         the python-chess engine, used by the equivalence tests
-  ext   the 782-input net with the handcrafted inputs (weights/eval_ext_weights.npz),
-        selected when its weights exist and AICHESS_NET is not "base"
+  ext   the 782-input net with the handcrafted inputs (weights/eval_ext_weights.npz)
 
-Position keeps a first-layer accumulator built from W1T/B1 of the active network, so
-the choice is made once, here, at import."""
+select() switches the module-level tables; Position and the eval functions read them
+at call time, so the choice takes effect for every Position created afterwards. The
+agent selects "ext" at import when its weights ship; tests select what they need."""
 
 from __future__ import annotations
-
-import os
 
 import numpy as np
 
 from engine.nn_eval import _B1, _B2, _B3, _W1T, _W2, _W3
 from engine_bb import nn_eval_ext
 
-EXTENDED = os.environ.get("AICHESS_NET", "ext") != "base" and nn_eval_ext.available()
+NAME = "base"
+W1T: np.ndarray = _W1T
+B1: np.ndarray = _B1
+W2: np.ndarray = _W2
+B2: np.ndarray = _B2
+W3: np.ndarray = _W3
+B3: float = float(_B3)
+CAP: float = 200.0
+EXTENDED = False
+# Scale on the learned correction (material baseline untouched). 0.6 for the base net
+# (PROGRESS.md, candidate D); the extended net is judged at 1.0 first.
+CORRECTION_WEIGHT = 0.6
 
-if EXTENDED:
-    W1T, B1, W2, B2, W3, B3, CAP = nn_eval_ext.load_weights()
-else:
-    W1T, B1, W2, B2, W3, B3, CAP = _W1T, _B1, _W2, _B2, _W3, float(_B3), 200.0
 
-NAME = "ext" if EXTENDED else "base"
-INPUTS = int(W1T.shape[0])
-_EXTRA = np.zeros(12, dtype=np.int64)
+def select(name: str) -> None:
+    global NAME, W1T, B1, W2, B2, W3, B3, CAP, EXTENDED, CORRECTION_WEIGHT
+    if name == "ext":
+        if not nn_eval_ext.available():
+            raise FileNotFoundError("extended network weights are not present")
+        W1T, B1, W2, B2, W3, B3, CAP = nn_eval_ext.load_weights()
+        EXTENDED = True
+        CORRECTION_WEIGHT = 1.0
+    elif name == "base":
+        W1T, B1, W2, B2, W3, B3, CAP = _W1T, _B1, _W2, _B2, _W3, float(_B3), 200.0
+        EXTENDED = False
+        CORRECTION_WEIGHT = 0.6
+    else:
+        raise ValueError(name)
+    NAME = name
 
 
 def describe() -> str:
-    return f"{NAME} network, {INPUTS} inputs, cap {CAP:.0f}cp"
+    return (
+        f"{NAME} network, {int(W1T.shape[0])} inputs, cap {CAP:.0f}cp, "
+        f"correction x{CORRECTION_WEIGHT}"
+    )
