@@ -1116,8 +1116,9 @@ numba (a fixed-size table), which is a different project than a port.
   untouched harness, mirrors the platform's curated starts). Result **+7 =11 -6
   (52.1%)**, no failed terminations: ACCEPTED (neutral-or-better on the pre-registered
   rule). 11/24 games were threefold repetitions (7 with V9 as black), so in-tree
-  repetition detection is the first V9.1 candidate. Freeze is automatic once the
-  5,000-game differential gate reports OK. Stockfish
+  repetition detection is the first V9.1 candidate. Verification sign-off: the
+  5,000-game differential gate (biased random games vs python-chess, core hash
+  7207493b) passed with **641,556 plies checked**, 2 h 55 m. Freeze follows. Stockfish
   placement (UCI_Elo cap, no depth cap, clock/30 per move): 1800 set 8/12 played, all
   won so far; 2100 and 2400 queued on the frozen build. Queued candidates for V9.1, one
   paired arena each: in-tree repetition detection, soft/hard time extension (1.5x when
