@@ -63,15 +63,24 @@ class ComponentEquivalence(unittest.TestCase):
             self.assertEqual(evaluate_state(position.state), evaluate_board(board), board.fen())
 
     def test_clock_matches(self) -> None:
-        for board in _random_boards(300, 7):
-            position = Position(board.fen())
-            n = len(list(board.legal_moves))
-            for t in (500, 5_000, 60_000, 120_000):
-                self.assertAlmostEqual(
-                    new_budget(t, position.state, n, position.is_check()),
-                    old_budget(t, board, n),
-                    places=9,
-                )
+        """Same formula as engine/clock.py once the bitboard engine's late-game reserve
+        (accepted on its own arena, PROGRESS.md) is switched off for the comparison."""
+        import engine_bb.clock as bb_clock
+
+        saved = bb_clock.RESERVE_MS
+        bb_clock.RESERVE_MS = 0
+        try:
+            for board in _random_boards(300, 7):
+                position = Position(board.fen())
+                n = len(list(board.legal_moves))
+                for t in (500, 5_000, 60_000, 120_000):
+                    self.assertAlmostEqual(
+                        new_budget(t, position.state, n, position.is_check()),
+                        old_budget(t, board, n),
+                        places=9,
+                    )
+        finally:
+            bb_clock.RESERVE_MS = saved
 
     def test_tablebase_bridge_matches(self) -> None:
         fens = [

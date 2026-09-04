@@ -1072,6 +1072,11 @@ numba (a fixed-size table), which is a different project than a port.
 - **Search**: LMR and the history heuristic re-implemented on the bitboard search
   behind flags (`LMR`, `HISTORY` in engine_bb/search.py; `order_moves_history` in
   ordering_nb) for a retest at depth 5-7, where their category may have changed.
+- **Eval, sparse trainer runs (30 epochs, 2.5% held out)**: 256 hidden on 917k:
+  val MAE 205.4 / sign 0.721; 256 hidden on 3.2M (3.5x the data): 206.6 / 0.722 at
+  epoch 14 and flat -- **more data does not move this architecture**. 512 hidden on
+  3.2M running as the capacity test; if it does not beat the shipped net on the
+  held-out set by a clear margin it is not worth the ~25% nodes/s it costs.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
@@ -1086,8 +1091,13 @@ numba (a fixed-size table), which is a different project than a port.
   Python negamax 1,387,145 nodes / 5.14s = 270k nps; compiled 1,374,704 nodes / 3.48s
   = **395k nps**, same root move 6/6, score deltas all 0, node ratios 0.98-1.00 (array
   TT replacement). Cumulative over the python-chess engine: **7.2x**.
-- **Clock**: reserve retest at the real control, running. **Verification**: 5,000-game
-  differential, running.
+- **Clock retest result**: V8 + late-game reserve vs V8, 24 games at the real
+  120s+0.5s control: **+10 =7 -7 (56%)**, shards 2-2-2 / 2-0-4 / 4-1-1 / 2-4-0. On the
+  python-chess engine the same reserve lost 3-0-7; with the depth jump the early-spend
+  cut costs little and the reserve is neutral-to-positive, and it ends games with
+  26-42s instead of 15-26s. Accepted into the final assembly (one file,
+  `engine_bb/clock.py`), the only clock-policy change of the day.
+- **Verification**: 5,000-game differential, running.
 
 ## Release role -- lock protocol (pre-registered)
 

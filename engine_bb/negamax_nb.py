@@ -71,7 +71,7 @@ def tt_probe(tt: tuple[np.ndarray, ...], key: np.uint64) -> int:
     idx = np.int64(key & np.uint64(TT_MASK))
     if tt[3][idx] >= 0 and tt[0][idx] == key:
         return int(idx)
-    return np.int64(-1)
+    return -1
 
 
 @njit(cache=False)

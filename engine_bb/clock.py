@@ -12,6 +12,10 @@ SAFETY_MARGIN_MS = 150
 ASSUMED_INCREMENT_MS = 500
 MIN_MOVES_LEFT = 12.0
 MAX_MOVES_LEFT = 28.0
+# Clock role retest: late-game reserve (candidate I, rejected on the python-chess
+# engine at +3 =0 -7). The share is computed on (clock - 20s) while the clock is above
+# 40s, tapering to the real clock below that.
+RESERVE_MS = 20_000
 _STARTING_NON_PAWN_MATERIAL = 2 * (2 * 320 + 2 * 330 + 2 * 500 + 900)
 
 
@@ -29,12 +33,21 @@ def _complexity_factor(in_check: bool, legal_move_count: int) -> float:
     return breadth * (1.15 if in_check else 1.0)
 
 
+def _planning_clock_ms(time_left_ms: int) -> float:
+    if time_left_ms >= 2 * RESERVE_MS:
+        return float(time_left_ms - RESERVE_MS)
+    return float(time_left_ms) * 0.5 + float(time_left_ms) * 0.5 * (
+        time_left_ms / (2 * RESERVE_MS)
+    )
+
+
 def budget_seconds(
     time_left_ms: int, state: np.ndarray, legal_move_count: int, in_check: bool
 ) -> float:
     if time_left_ms <= SAFETY_MARGIN_MS:
         return 0.0
-    share_ms = time_left_ms / _moves_left(state) * _complexity_factor(in_check, legal_move_count)
+    planning_ms = _planning_clock_ms(time_left_ms)
+    share_ms = planning_ms / _moves_left(state) * _complexity_factor(in_check, legal_move_count)
     budget_ms = share_ms + ASSUMED_INCREMENT_MS * 0.8
     budget_ms = min(budget_ms, time_left_ms * 0.5, time_left_ms - SAFETY_MARGIN_MS)
     return max(budget_ms, 0.0) / 1000.0
