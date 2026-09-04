@@ -1077,6 +1077,13 @@ numba (a fixed-size table), which is a different project than a port.
   epoch 14 and flat -- **more data does not move this architecture**. 512 hidden on
   3.2M running as the capacity test; if it does not beat the shipped net on the
   held-out set by a clear margin it is not worth the ~25% nodes/s it costs.
+- **Eval, the comparison that matters is on positions no net trained on.** On our
+  3,531 own-game positions (SF d18): shipped base net MAE **193.0 / sign 0.797**;
+  sparse256 on 917k **167.4 / 0.858**; sparse256 on 3.2M **163.4 / 0.861** -- but those
+  two sparse runs had own-games in their training inputs (2.5% held out), so the
+  numbers flatter them. The Lichess-split numbers were unfair the other way (the
+  shipped net trained on ~95% of that split). Corrected protocol: 256 and 512 retrained
+  on 3.2M + self-play + GM only, own-games held out entirely; judged there.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
@@ -1086,7 +1093,10 @@ numba (a fixed-size table), which is a different project than a port.
   static eval plus 200/450cp cannot reach alpha; flag `AICHESS_FUTILITY`) in the
   compiled search: depth 7 on six corpus positions, nodes **0.57x** with identical
   moves and scores (all deltas 0); LMR 0.18x (deltas -31/+4/-1/0/+1/-3); both
-  **0.13x** (5.0s vs 31.5s). Gates below.
+  **0.13x** (5.0s vs 31.5s). Gates with both on: corpus at platform budget **11/11**
+  -- Round-9's 12.Rh4, open on every build so far, is now avoided too -- Round-2 tests
+  clean, tactical **8/8**. Candidate `cand_lf` (compiled negamax + LMR + futility +
+  reserve clock) is the final search assembly, pending its arena vs V8.
 - **Throughput**: `engine_bb/negamax_nb.py` -- the whole tree below the root in numba:
   array transposition table (2^20 entries, uint64 keys, always-replace), killers and
   history as arrays, null move, check extension, optional LMR, compiled quiescence at

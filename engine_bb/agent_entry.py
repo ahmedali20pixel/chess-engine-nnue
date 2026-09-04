@@ -5,15 +5,22 @@ is exercised from a candidate directory beside the live tree."""
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 
 from engine_bb import network, nn_eval_ext
 
-if nn_eval_ext.available():
+# Network selection at import: an accepted lab network ships as weights/eval_lab_weights.npz
+# (base 770-input layout, judged on its own arena); otherwise the extended net if its
+# weights ship; otherwise the base net.
+_LAB = Path(__file__).resolve().parent.parent / "weights" / "eval_lab_weights.npz"
+if _LAB.exists():
+    network.select_file(str(_LAB), 1.0)
+elif nn_eval_ext.available():
     network.select("ext")
 
-from bitboard.position import Position, warm_up
-from engine_bb.ordering import NO_MOVE
-from engine_bb.search import Searcher
+from bitboard.position import Position, warm_up  # noqa: E402
+from engine_bb.ordering import NO_MOVE  # noqa: E402
+from engine_bb.search import Searcher  # noqa: E402
 
 warm_up()  # compile the board's jitted paths inside the init budget
 print(f"eval: {network.describe()}", flush=True)
