@@ -1084,6 +1084,15 @@ numba (a fixed-size table), which is a different project than a port.
   numbers flatter them. The Lichess-split numbers were unfair the other way (the
   shipped net trained on ~95% of that split). Corrected protocol: 256 and 512 retrained
   on 3.2M + self-play + GM only, own-games held out entirely; judged there.
+- **Held-out judgement (Sep 5, one script for every row, targets clamped to +-1500, sign
+  on |target| > 30cp)**: shipped base x0.6 MAE **223.7 / sign 0.859**; sparse256 clean
+  x1.0 212.3 / 0.878, x0.6 **216.7 / 0.896**; sparse512 clean x1.0 209.8 / 0.884, x0.6
+  214.2 / 0.897. The 512 net buys ~2cp of MAE for ~25% of nodes/s, so the 256 net is
+  the candidate; correction sweep 0.5..1.0 puts the best sign agreement at 0.5-0.6 and
+  the best MAE at 1.0; 0.6 chosen (same weight the base net was judged at). Installed
+  as `weights/eval_lab_weights.npz` (md5 71589e7b), selected at import with
+  `LAB_CORRECTION_WEIGHT = 0.6`; layout test, corpus 11/11 at platform budget (Round-9
+  now solved), regression suite clean. Arena vs the search candidate pending.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and

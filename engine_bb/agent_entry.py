@@ -13,8 +13,11 @@ from engine_bb import network, nn_eval_ext
 # (base 770-input layout, judged on its own arena); otherwise the extended net if its
 # weights ship; otherwise the base net.
 _LAB = Path(__file__).resolve().parent.parent / "weights" / "eval_lab_weights.npz"
+# Held-out own-game judgement (PROGRESS.md, Eval role): 0.6 keeps the best sign
+# agreement of the sweep 0.5..1.0 and matches the weight chosen for the base net.
+LAB_CORRECTION_WEIGHT = 0.6
 if _LAB.exists():
-    network.select_file(str(_LAB), 1.0)
+    network.select_file(str(_LAB), LAB_CORRECTION_WEIGHT)
 elif nn_eval_ext.available():
     network.select("ext")
 
