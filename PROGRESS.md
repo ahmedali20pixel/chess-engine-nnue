@@ -1111,6 +1111,14 @@ numba (a fixed-size table), which is a different project than a port.
   at halved clock: **+7 =11 -6 (52%)**, neutral at 0.57x nodes. ACCEPTED (neutral-or-
   better; the node saving is worth more at platform speed). V9 configuration: V8 +
   compiled negamax + LMR + futility + 20 s reserve, base net.
+- **Release arena for V9 (Sep 5 03:10)**: live tree vs V8, 24 games at the REAL control
+  with a GM opening book (8 plies, each opening both colours; local driver over the
+  untouched harness, mirrors the platform's curated starts). Freeze is automatic on
+  score >= 50%, no failed terminations, 5,000-game differential gate OK. Stockfish
+  placement (UCI_Elo cap, no depth cap, clock/30 per move): 1800 set 8/12 played, all
+  won so far; 2100 and 2400 queued on the frozen build. Queued candidates for V9.1, one
+  paired arena each: in-tree repetition detection, soft/hard time extension (1.5x when
+  the best move changed or the score dropped), TT 2^22.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
