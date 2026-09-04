@@ -1,0 +1,1183 @@
+# Progress log
+
+Status snapshot for AI Chessathon starter fork. Written so a fresh session with no
+memory of prior work can pick up exactly where this left off. Competition context:
+rated rounds run hourly Sep 4-11 (08:00-22:00), 6 uploads/day (latest valid one plays),
+13-round Swiss on Sep 11 with a **locked** build selects finalists for the Sep 12 London
+final. This is a week-long iteration window, not a single deadline.
+
+## What agent.py actually is right now
+
+`agent.py` builds one module-level `Searcher` (from `engine/search.py`) at import and
+calls `Searcher.choose_move(fen, time_left_ms)` on every `get_move`. Its state (TT,
+repetition-visit memory) persists across moves within a game, per the contract, and is
+fresh per new game process.
+
+Package layout (all under `engine/`, all shipped in the zip alongside `agent.py` and
+`weights/eval.onnx`):
+
+- `constants.py` -- MATE, INF, MAX_PLY, PIECE_VALUE table.
+- `movegen.py` -- `perft(board, depth)`, python-chess as ground truth. Validated against
+  known-correct perft counts (start position, Kiwipete, position 3) for depths 1-5 in
+  `tests/test_perft.py` -- all pass, including Kiwipete depth 5 (193,690,690 nodes).
+- `features.py` -- board -> 770-float feature vector for the eval net (see below).
+  Shared verbatim by `training/` and runtime so they can never encode a position
+  differently.
+- `eval.py` -- loads `weights/eval.onnx` via onnxruntime (1 thread, CPU only) at import
+  and exposes `evaluate_board(board) -> int`. **No try/except anywhere in this file** --
+  if the model fails to load, import raises and the agent crashes; there is no
+  material-counting fallback. Confirmed by direct audit (see "Submission audit" below).
+- `ordering.py` -- MVV-LVA (captures scored with a numba-jitted helper) + 2 killer slots
+  per ply, TT move first.
+- `tt.py` -- transposition table, dict keyed on python-chess's `_transposition_key()`,
+  capped at 2,000,000 entries (clears itself if exceeded).
+- `clock.py` -- per-move time budget (see "Time management" below).
+- `search.py` -- iterative deepening negamax + quiescence + the repetition guard
+  currently being tested (see "In progress" below).
+
+`training/` (dev-only, never shipped -- confirmed by zip audit) holds the data/training
+pipeline: `build_dataset.py`, `prepare.py`, `train.py`, `self_play.py`,
+`extract_positions.py`, `label_with_stockfish.py`, `build_gm_dataset.py`.
+
+## Search: what's implemented, and the bug that mattered most
+
+Iterative deepening alpha-beta negamax, transposition table, quiescence search
+(captures only when not in check; full legal-move search with no stand-pat when in
+check, so the search doesn't go blind right when it matters most), MVV-LVA + killer move
+ordering. Root move ties are broken with `random.choice`, not "keep the first found" --
+an earlier deterministic version walked straight into repeated positions against another
+deterministic engine.
+
+**The one bug that actually cost the most time to find:** after wiring in the trained
+eval network, score vs `baselines/greedy` collapsed from 97.5% to ~15-17%, with games
+showing outright hung pieces. This looked like an eval-quality problem (and real eval
+bugs *were* found and fixed along the way -- see below) but the actual cause was in
+`_search_root`: it was narrowing its alpha-beta window across sibling root moves without
+a proper PVS re-search, so most root moves after the first returned a clustered fail-low
+bound rather than their true score. With the old coarse material eval this was invisible
+(a hung piece's clustered value sat far below the cluster of "fine" moves); with the
+network eval's finer-grained scores, a hung-piece move could tie that cluster and get
+chosen by the random tie-break. Fix: every root move now gets a full `(-INF, INF)`
+window (`engine/search.py::_search_root`) -- small cost in root-level pruning, but
+correctness at the root matters more than that pruning. This single fix took the score
+from ~15-17% back to 100%/90%/82.5% (see "Arena results" below) with the *same* eval
+network -- confirming the eval itself was fine all along.
+
+## Evaluation network
+
+**Features** (`engine/features.py`, `FEATURE_COUNT = 770`): 12 piece-type/colour planes
+over 64 squares (768) + 1 side-to-move flag + 1 raw material balance (white minus black,
+scaled /1000). The material feature was added deliberately: an earlier version without
+it made the network 5x underweight material (a 1800cp swing only moved its output
+~350cp), verified by probing the exported ONNX model directly, and the search happily
+hung pieces as a result.
+
+**Architecture** (`training/train.py::EvalNet`): `770 -> 256 -> ReLU -> 32 -> ReLU -> 1`
+inner net, with the output computed as `material + 200 * tanh(inner_net(x))` -- material
+is wired in as an exact residual baseline (always weighted 1:1), and the inner net can
+only add or subtract up to 200cp of positional correction on top. This tanh cap was
+also a fix: an uncapped residual version let the correction term learn to partially
+*fight* material (real games rarely show one side simply up a piece with no
+compensation, so the net learned to discount big material swings as "probably has
+compensation" -- backwards against an opponent who just hung a rook for nothing). Without
+the cap, a real "white down a whole rook" position evaluated at **+164** (wrong sign).
+With the cap, the same position evaluates at **-230** (correct).
+
+**Training**: MSE loss, Adam (`weight_decay=1e-5`), cosine annealing LR, 200 epochs,
+batch size 4096, `torch.manual_seed(0)` (added specifically so re-runs are comparable --
+see "Self-play" below for why this mattered). Exported via the legacy TorchScript ONNX
+exporter (`dynamo=False` -- the default dynamo exporter needs the `onnxscript` package,
+which isn't one of the 5 platform-preinstalled packages). Every export is checked against
+the torch model's own output on 64 validation samples before being trusted (max abs diff
+~0.0002 typically).
+
+**Training data, current total: 901,517 positions** (855,441 train post-split... see
+below for exact split):
+- 900,000 positions streamed from Lichess's public eval database
+  (`lichess_db_eval.jsonl.zst`, 394M positions / 21.7GB compressed total) -- streamed via
+  `curl | zstd -d` and stopped early once enough valid rows were kept, so only ~85MB was
+  actually downloaded. Filtered to depth >= 10, cp clipped to +-1000, mate scores
+  converted to +-1000.
+- 1,517 positions from self-play (see next section).
+
+**Current validation MAE: 185.7cp** (train_loss=104568.2, val_loss=110054.6 at epoch
+200, on an 856,441 train / 45,076 val split). This is noisy by strong-engine standards --
+a real number, not hidden. It's also gone through several worse intermediate values
+during debugging (281cp -> 236cp before the material feature existed; 131-188cp through
+several loss-function/architecture iterations after) -- 185.7cp is the number for the
+model currently in `weights/eval.onnx`.
+
+**Runtime**: onnxruntime `InferenceSession`, 1 thread (`intra_op_num_threads=1`,
+`inter_op_num_threads=1`), CPU execution provider, warmed once at import.
+
+## Self-play data augmentation -- exact numbers
+
+Generated 32 self-play games (agent vs itself, 10s+0.1s) via `training/self_play.py`:
+0 crashes, 0 flags, 0 illegal moves. Terminations: 19 checkmate, 8 threefold_repetition,
+2 adjudication, 2 insufficient_material, 1 fifty_moves.
+
+Extracted 1,517 positions (`training/extract_positions.py`, every 2nd ply, deduped by
+transposition key) and labeled them with a locally-run Stockfish 18 at depth 18
+(`training/label_with_stockfish.py`) -- same evaluation *source* (Stockfish) as the
+original Lichess dataset, just run locally since these exact positions aren't in
+Lichess's cache. Stockfish 18 (official GitHub release, macOS arm64, ~115MB) lives
+entirely under `data/stockfish/`, confirmed by grep and zip-content audit to be
+unreferenced by `agent.py` or `engine/` and absent from the packaged zip.
+
+**Controlled comparison** (the naive before/after arena initially showed a *regression*
+to 33.3% -- traced to training-run variance, since `train.py` had no fixed seed at that
+point; fixed by adding `torch.manual_seed(0)` and re-running properly controlled):
+- Same data (900k only), different seed, vs the original unseeded model: **46.7%**
+  (+8 =12 -10) over 30 games @ 10s+0.1s -- this is the size of pure run-to-run noise.
+- Self-play data added, same seed, vs the seed-matched control: **68.3%** (+17 =7 -6)
+  over 30 games @ 10s+0.1s -- this is the actual, isolated effect of the self-play data.
+
+The model currently in `weights/eval.onnx` is the seed=0, 901,517-position (900k +
+self-play) "treatment" model, MD5 `4b5e0cf984350cacc2b62c4646e9f9dc`.
+
+## Tactical verification suite
+
+Built an independent brute-force mate solver (not our engine, node-budgeted) to
+construct and verify 8 forced-mate positions before testing: 4x mate-in-2, 3x mate-in-3,
+1x mate-in-4 (one candidate position turned out to be an illegal FEN -- king already in
+check with the wrong side to move -- caught and dropped before use).
+
+**8/8 solved correctly** at a realistic 120,000ms time budget (what move 1 of a real
+game actually gets, ~3.1s think time) -- verified by checking the engine's *actual* move
+still forces mate against every legal reply, not just that it matches one particular
+solution line. Static eval at these positions ranged +921 to +1200 (clearly decisive,
+not muted). Note: at an artificially low 10,000ms budget, 3 of the 8 failed at depth 4
+and passed once depth reached 5+ -- a real but understandable depth/time dependency, not
+a bug.
+
+4/4 overwhelming-material positions also checked out: hanging queen (engine played
+Nxg5, taking it), two queens vs bare king, up a rook+bishop, hanging rook (engine played
+Nxa5, taking it) -- eval signs and magnitudes all correct in every case.
+
+## Time management
+
+`engine/clock.py::budget_seconds(time_left_ms, board, legal_move_count)`:
+`budget = time_left/moves_left(phase) * complexity_factor + increment*0.8`, capped at
+half the remaining clock and `time_left - 150ms`, returns 0 (move instantly) once even
+the margin can't be afforded. `moves_left` scales from 20 (late endgame, by remaining
+non-pawn material) up to 45 (opening). `complexity_factor` scales 0.7x-1.4x by legal
+move count, +15% if in check. Internal time-check granularity tightened to every 256
+nodes (was 1024).
+
+**Validated**: import 0.22s (60s budget), import+first-move 2.49s total, every reply
+exactly 16 bytes (4096 cap), direct low-time stress (50-1000ms remaining, busy
+middlegame position) showed 0 overshoot in every case with a legal move always
+returned. 70 games across 4 stress batches (3s+0.03s x3 opponents @ 20 games,
+120s+0.5s x1 opponent @ 10 games): **0 flags** anywhere.
+
+## Arena results (chronological -- eval/search state changed between rows)
+
+| Stage | vs greedy | vs minimax | vs numba | Control |
+|---|---|---|---|---|
+| Material eval, fixed tie-break | 97.5% (+19=1-0) | 62.5% (+6=13-1) | 60.0% (+5=14-1) | 10s+0.1s, 20g |
+| Network eval, root-search bug present | 15-17.5% | -- | -- | 10s+0.1s, 20g |
+| Network eval, root-search bug fixed | **100%** (+20=0-0) | **90.0%** (+16=4-0) | **82.5%** (+14=5-1) | 10s+0.1s, 20g |
+| Same, real time control | -- | 100% (+10=0-0) | win (1 game) | 120s+0.5s |
+| Same, stress (very fast) | 100% (+20=0-0) | 55.0% (+5=12-3, 12 reps) | 47.5% (+4=11-5, 11 reps) | 3s+0.03s, 20g |
+
+The stress-control repetition rate (12/20, 11/20) is the draw-heavy pattern the
+repetition guard below targets. NPS with the network eval: ~40,000-52,000 typical,
+depth 2-5 at fast control; ~37,000-39,000 avg at real control, depth avg 3.2-3.3.
+
+## Submission audit -- all clean, nothing flagged
+
+Built `submission.zip` via `make zip` (`harness/package.py --include engine`):
+`agent.py`, `weights/eval.onnx`, `engine/*.py` (9 files) at the zip root, no wrapping
+subfolder. 778,600 bytes zipped / 844,356 unzipped (well under the 50MB cap).
+
+Checked against `RULES.md` line by line: no third-party engine/wrapper referenced
+anywhere in shipped code (the only "Stockfish" hit is a docstring noting *training
+data's* provenance, which the rules explicitly permit); only the 5 allowed packages +
+stdlib imported in shipped files (`chess`, `numpy`, `numba`, `onnxruntime` -- `torch` is
+training-only, never imported at runtime); no native binaries (`.py` files are ASCII
+text, `weights/eval.onnx` is `data`/protobuf); zip size and root placement both confirmed
+above.
+
+Extracted the zip to a clean directory (simulating platform unzip) and ran the harness
+against *that* extracted copy as both colors: white vs greedy -> win by checkmate, black
+vs greedy -> win by checkmate, no crash/illegal/flag either game. Direct protocol-level
+check via `harness.sandbox` (same wrapper the platform uses): init 0.22s, every reply 16
+bytes, zero time overshoot, every move legal.
+
+Explicitly confirmed (asked as a direct yes/no): the `weights/eval.onnx` inside the
+extracted zip is byte-for-byte identical (MD5 match) to the self-play-trained model, and
+`evaluate_board` loads/calls that file unconditionally with no fallback path.
+
+## Frozen baseline vs live working files
+
+Frozen (never touch again -- validated snapshot of the state that passed the full audit
+above): `v1_baseline/agent.py`, `v1_baseline/engine/`, `v1_baseline/weights/eval.onnx`,
+`submission_v1_baseline.zip`. All confirmed byte-identical to their live counterparts at
+snapshot time (hashes recorded when created).
+
+**Note on where these live**: originally created as `agent_v1_baseline.py` (repo root)
+and `weights/eval_v1_baseline.onnx`, but `harness/package.py` globs *every* `*.py` file
+at the repo root and *everything* under `weights/` unconditionally, with no exclusion
+mechanism -- and `harness/` can't be edited (it mirrors the platform's protocol). Those
+two files were silently getting swept into `submission.zip` alongside the real
+submission. Relocated the whole snapshot into one self-contained `v1_baseline/`
+directory (mirroring the real submission's layout exactly, so it also works directly as
+a `harness.play`/`harness.arena` opponent path without unzipping anything) -- a plain
+directory name that packaging's root-glob and `--include` list never touch. Re-verify
+this assumption after any change to how `make zip` is invoked.
+
+Live (all further changes happen here): `agent.py`, `engine/`, `weights/eval.onnx`,
+`syzygy/` (added -- see tablebase section below), `submission.zip` (rebuilt via
+`make zip` as changes land).
+
+## Done #1: repetition guard
+
+**Problem it targets**: the engine has no push toward converting a winning position --
+it'll happily shuffle a won game into a threefold-repetition draw (see the 12/20 and
+11/20 repetition-draw rates in the stress-control row above).
+
+**Why the obvious fix doesn't work**: `get_move(fen, time_left_ms)` receives only the
+current FEN each call, never a move history or persistent `Board` object, so
+python-chess's `is_repetition()` (which needs a continuous move stack) cannot be used to
+detect an approaching repetition directly.
+
+**What was implemented instead** (`engine/search.py`): `Searcher` now keeps
+`self.position_visits: dict[Hashable, set[MoveKey]]`, remembering across its own
+`get_move` calls within a game which positions it's been asked about before and which
+moves it chose from each -- exactly the "positions you have been asked about" idea from
+`docs/IDEAS.md`. At the top of `choose_move`, if the static eval of the current position
+is >= `REPETITION_GUARD_CP` (300cp, chosen comfortably above the eval's own ~185cp noise
+floor) *and* this exact position has been seen before, every move already tried from it
+gets a `REPETITION_PENALTY_CP` (50cp) penalty during root move selection only --
+deliberately a soft penalty, not a ban, so a genuinely forced repeat is still playable.
+The penalty is applied only to the move-selection comparison, not to what gets cached in
+the transposition table (tracked separately via a `true_scores` dict keyed by
+`move.uci()`), so a position's cached value doesn't inherit a discount that was about
+this one decision. This is scoped to root-level move selection only -- internal negamax
+alpha-beta logic is untouched, deliberately, given how much debugging the root-window
+bug above cost.
+
+The plan description this was built from said "when the position favors white" --
+generalized to "favors whichever side is to move" (the engine's mover-relative score
+convention already handles this; nothing is hardcoded to white).
+
+Lint (`ruff`) and type-check (`mypy --strict`) both clean on this change.
+
+**Status: CONFIRMED WORKING.** Two 15-game arenas at the real 120s+0.5s time control:
+
+| Opponent | Result | Repetition draws | Pre-guard reference |
+|---|---|---|---|
+| `minimax` | 100% (+15 =0 -0) | 0/15 | 0/10 at real control already (no regression) |
+| `numba` | 96.7% (+14 =1 -0) | 1/15 (6.7%) | 5/20 (25%) fast control / 11/20 (55%) stress control |
+
+Zero losses introduced in either batch -- the penalty didn't cause the engine to play
+worse or hang material chasing a win. `numba` isn't fully eliminated (1 draw remains,
+expected: it's a soft 50cp nudge by design, not a hard ban, so an occasional draw when
+it's genuinely the best available option is correct behaviour, not a failure), but the
+rate dropped sharply. This fix is done; no further action needed unless new evidence of
+repetition draws shows up in later testing.
+
+## Done #2: 3-4-piece Syzygy tablebase
+
+**Why 3-4-piece, not 5**: sizes verified directly from a real Syzygy mirror's file
+listing (not from memory) -- 3+4 piece combined (WDL+DTZ) is **4.14 MiB across 70
+files**; 5-piece alone is 936 MiB. 5-piece is categorically off the table given the
+50 MB cap; 3-4-piece costs almost nothing.
+
+**What it covers, and what it doesn't add over search**: 3-4-piece tables are exactly
+the endgame class the search+eval already solves reliably (the tactical suite's 8/8
+mate results were mostly these same material combinations). The actual value-add isn't
+"the engine currently loses these" -- it's removing the last sliver of risk: no
+dependence on reaching sufficient search depth, no eval noise, no accidental
+repetition-into-draw in a position that's a dead-certain win.
+
+**Implementation** (`engine/tablebase.py`): `chess.syzygy.open_tablebase()` once at
+import, pointed at `syzygy/` (repo root, shipped in the zip -- see Makefile). One
+function, `probe_move(board) -> chess.Move | None`, returns `None` (falls back to
+normal search) if the tablebase failed to load, the position has more than 4 pieces, or
+this exact material split isn't covered. Otherwise: for every legal move, compute
+`wdl_for_us = -tb.probe_wdl(board_after)` and `dtz_for_us = -tb.probe_dtz(board_after)`
+(negated because `probe_*` is relative to the side to move *after* our move, i.e. the
+opponent), maximise `wdl_for_us` first, then minimise `dtz_for_us` as a tiebreak.
+Checkmate-in-one is short-circuited directly via `board.is_checkmate()` rather than
+relying on the tablebase to special-case it. The whole function is wrapped in a bare
+`except Exception: return None` -- a tablebase quirk must never crash the agent.
+
+**Important nuance found while testing, worth remembering**: DTZ measures plies to the
+next *zeroing* event (a capture or pawn move), not plies to checkmate specifically. In
+a pure-piece endgame with no pawns, these two usually coincide, but not always on ties
+-- two moves can share the same (optimal) DTZ while one reaches mate in fewer plies than
+the other via a different technique. An early test compared the tablebase's move against
+an independent brute-force "exact mate-in-N" solver and got a false alarm (a DTZ-tied
+move that didn't match the solver's specific fastest line). The solver's bar was wrong
+for this purpose, not the tablebase: the only guarantee a tablebase actually makes is
+**WDL preservation** (a win stays provably a win), not "fastest possible mate by some
+external solver's count," so that's the correct thing to test against -- and it held.
+
+**Integration point** (`engine/search.py::choose_move`): the tablebase probe runs first,
+before the repetition guard's `position_visits` lookup and before normal search --
+whenever it returns a move, that move is returned immediately. Confirmed by direct test:
+calling `choose_move` 5 times in a row on the same tablebase-covered position returns
+the identical move every time, and `Searcher.position_visits` stays empty afterward --
+the repetition guard's bookkeeping is never engaged for tablebase-covered positions, so
+there's no possible conflict between the two.
+
+**Test results**: re-ran the 7 (of 8) mate-in-2/3/4 positions from the tactical suite
+that fall within 4 pieces, at the exact 10,000ms budget that previously produced
+depth=4 and failed on 2 of them (see "Tactical verification suite" above) -- **10/10
+trials per position, 70/70 total, preserved the winning WDL and returned a legal move**,
+fully deterministic (not "more often": every single time, verified across repeated
+calls, not just once). This is the actual demonstration the repetition guard alone
+couldn't give: a heuristic penalty makes shuffling less likely, a tablebase makes
+converting the win a certainty within its covered material.
+
+**Packaging note (a real bug caught and fixed while finishing this)**: `harness/package.py`
+globs every root `*.py` file and everything under `weights/` unconditionally, with no
+exclusion mechanism, and it can't be edited. The `v1_baseline/` relocation above exists
+because of this -- rebuilding `submission.zip` for this change caught
+`agent_v1_baseline.py` and `weights/eval_v1_baseline.onnx` leaking into the real
+submission zip. Fixed by moving the whole frozen snapshot into `v1_baseline/`, a
+directory name packaging never touches.
+
+**Final size**: `submission.zip` is now **4,975,942 bytes zipped / 5,195,088 bytes
+(~4.95 MiB) unzipped** -- `agent.py`, `weights/eval.onnx`, 10 files under `engine/`
+(now including `tablebase.py`), 70 files under `syzygy/`. About 10% of the 50 MB cap
+used; huge margin remains.
+
+## Tried and reverted: grandmaster game data -- made the model worse, not better
+
+Downloaded TWIC (The Week in Chess, theweekinchess.com) issue 1660 -- 2.6MB zip, 9,139
+games total, mixed strength (club players through elite GMs, per TWIC's normal weekly
+digest). Filtered (`training/build_gm_dataset.py`) to games where *both* players carry
+the `GM` title tag and the event name isn't blitz-flagged: **300 genuine GM-vs-GM
+games**. Sampled positions (stride 2, deduped): **12,190 positions**.
+
+Labeled with the same local Stockfish setup as self-play, generalized
+`training/label_with_stockfish.py` to take `--positions`/`--output` arguments (default
+behaviour for the self-play paths unchanged). Same depth=18, same CP_CLIP=1000 as the
+self-play labeling, for comparable label quality. **Actual labeling time: 3,137.7s (52.3
+min) for 12,190 positions, 0.257s/position average** -- rate dropped from ~6.9/s early
+to ~3.9/s overall, because GM middlegames give Stockfish far more legal moves to search
+at depth 18 than the simplified endgames self-play positions tended toward. Saved to
+`data/gm_subset.jsonl`, kept separate from `lichess_eval_subset.jsonl` and
+`selfplay_subset.jsonl` so each source stays independently removable.
+
+Merged into `training/prepare.py`'s `INPUTS` (900,000 + 1,517 + 12,190 = 913,707 total
+positions) and retrained with the same fixed seed=0, same hyperparameters used for the
+self-play run. Val MAE came out slightly worse (190.7cp vs 185.7cp) -- not disqualifying
+on its own, since the self-play run showed the same pattern (flat-to-slightly-worse MAE,
+real strength gain) and val MAE doesn't perfectly predict playing strength.
+
+**Ran the same controlled comparison that's now standard here**: same seed, GM-augmented
+model vs. the pre-GM model, 30 games @ 10s+0.1s. Result: **+7 =8 -15, score 36.7%** --
+a real, seed-controlled regression, not noise (unlike the self-play noise-floor check,
+this comparison holds the seed fixed and only varies the training data, so the result
+isolates the GM data's effect specifically). **Reverted immediately**: restored
+`weights/eval.onnx` from the pre-GM snapshot (hash-verified: `4b5e0cf9...`, matches),
+rebuilt `submission.zip` (back to 4,975,942 bytes zipped / 5,195,088 unzipped, identical
+to before this experiment).
+
+**Honest working theories for why, not yet tested**: (1) rated games start from curated
+positions, not the standard opening -- GM opening theory (heavily represented by
+stride-2 sampling from move 1) may simply be less relevant here than expected, and could
+be diluting the training signal rather than adding useful structure; (2) GM-level
+positions may carry subtler, more compensation-dependent evaluations than the broader
+Lichess distribution, which this small 770-256-32-1 net with a capped correction term
+may not have the capacity to absorb without it coming at the broader distribution's
+expense. Neither has been tested. Given the plain-merge result was decisively negative,
+per the agreed approach (measure the plain merge first, only add complexity like
+oversampling or filtering if it helps) this is where the GM-data thread stops for now --
+not worth further investment without a specific new hypothesis to test. `data/gm_subset.jsonl`
+and `data/gm_positions.txt` are kept on disk (gitignored, harmless) in case revisiting
+this is worthwhile later, e.g. filtered to only GM endgame positions, or excluded from
+the opening entirely.
+
+## Done #3: search-depth round -- SEE, check extensions, null-move pruning, expanded tablebase
+
+Triggered by analyzing 3 real round-1 losses (see the loss-analysis conversation):
+two were clean-cut hung-piece blunders (already fixed by the root-window fix from
+before submission 1), but the diagnostic work identified search depth itself (no
+null-move, no LMR, ~40-50k nps, depth 3-5 typical) as the biggest remaining structural
+weakness. This round targets that directly. Each piece below was implemented and
+verified individually, in the order listed, specifically because bundling untested
+search changes together was exactly what made the original root-window bug hard to
+isolate.
+
+**Static exchange evaluation** (`engine/see.py`) replaces MVV-LVA for capture ordering.
+Computes the full exchange sequence on the target square (both sides recapturing with
+least-valuable-attacker, choosing to stop when it's not profitable), not just a
+first-capture heuristic. This removed numba from the codebase entirely (SEE needs real
+board simulation, incompatible with numba's jit) -- `onnxruntime` for eval and plain
+python-chess for everything else is now the whole runtime dependency story. **A real
+bug was caught before shipping**: the standard SEE backward-recurrence formula was
+mis-transcribed from memory on the first attempt, verified wrong against hand-derived
+values (`-max(-d[i], d[i+1])` gave -900 for a case that should be -800), corrected to
+`d[i] - max(0, value)`, and re-verified against three independent hand-derived cases
+(hanging pawn, queen-takes-defended-pawn, a full 3-ply rook exchange) before use. Since
+SEE only affects move *ordering* (alpha-beta still explores every move regardless of
+order), a wrong SEE value could only have cost search efficiency, never correctness --
+still worth catching and fixing properly rather than shipping known-wrong.
+
+**Check extensions** (`engine/search.py::_negamax`): search one ply deeper when in
+check, so a forcing sequence isn't cut short right where it matters by quiescence's
+captures-only view. **A real safety issue was caught and fixed during implementation,
+before any testing**: extensions let `ply` exceed `MAX_PLY` in a long forcing line, but
+the killers table was sized exactly `MAX_PLY + 1` -- indexing past it would crash the
+agent. Fixed two ways: generous headroom (`KILLERS_CAPACITY = MAX_PLY + 64` in
+`engine/ordering.py`) plus a hard guard on the extension itself
+(`ply + 1 < KILLERS_CAPACITY`) so it's an absolute guarantee, not "very unlikely in
+practice."
+
+**Null-move pruning**: if passing (giving the opponent a free tempo) still can't get
+their score to beta, the real move options can only do better, so the subtree is
+prunable. Guarded against zugzwang (only tried with non-pawn material on the board --
+`_has_non_pawn_material`), never in check, never two in a row (checked via
+`board.move_stack[-1]`, not a threaded parameter, to avoid touching every call site),
+minimum depth 3, reduction 2.
+
+**Tablebase expanded past 3-4-piece**: added `KRPvKR` specifically (rook+pawn vs rook,
+the single most common endgame structure in practical chess) at ~32.7 MiB, bringing
+`syzygy/` to 72 files / ~36.8 MiB total. Full 5-piece remains categorically impossible
+(936 MiB), but cherry-picking the highest-value individual combination is cheap and
+correct -- `engine/tablebase.py`'s per-move `KeyError` handling already made this safe
+by construction: an uncovered 5-piece material combination just falls through to normal
+search, verified directly (a genuinely-uncovered position with no reducing capture
+available correctly returns `None`).
+
+**An operational lesson, the hard way**: mid-implementation, a background arena test
+(started to validate SEE + check extensions) was left running while the null-move edit
+was still in progress on `engine/search.py`. Since each game in that arena spawns a
+fresh subprocess that re-imports `agent.py` from disk, several games imported the
+file mid-edit (referencing constants not yet defined) and crashed -- 13/20 games,
+`termination: crash`. Not a logic bug in the shipped changes, but a real reminder:
+**never edit a file while a background test is actively re-importing it fresh per
+game.** Finished the edit fully, verified lint/mypy clean, then re-ran every test in
+the foreground before touching anything else.
+
+**Results** (20 games each, fast control, after the crash was resolved and re-verified
+clean):
+
+| Opponent | Before this round | After |
+|---|---|---|
+| `baselines/minimax` | 90.0% (+16 =4 -0) | **97.5%** (+19 =1 -0) |
+| `baselines/numba` | 82.5% (+14 =5 -1) | 80.0% (+13 =6 -1) |
+| `baselines/greedy`, 3s+0.03s stress | 100% | 100%, 0 flags |
+
+Numba's dip (82.5% -> 80.0%) is within the ~15-point run-to-run noise band established
+earlier (the self-play seed-variance check), not a clear regression -- minimax's clear
+jump is the more reliable signal here. Nominal search depth at real time control stayed
+roughly flat (3-5, same as before) rather than visibly increasing -- an honest nuance:
+null-move's payoff scales with how much subtree there is to prune, and at this engine's
+shallow 3-5 ply operating depth there's less room for it to compound than at the 8+ ply
+depths where it's usually evaluated. The arena results say the *quality* of what gets
+searched improved (better ordering, tactical sequences not cut short) even where the
+raw depth number didn't move much.
+
+Full validation before shipping: perft unaffected (movegen untouched), tactical suite
+still 7/8 exact plus the 1 known tablebase false-alarm (DTZ-vs-mate-distance, already
+diagnosed as not a real issue), low-time direct stress (50-1000ms) showed 0 overshoot,
+zip rebuilt (34,201,760 bytes zipped / 35,304,127 unzipped, well under the 50 MB cap
+even with the expanded tablebase), extracted fresh and re-verified via
+`harness.sandbox` (the platform-exact mechanism): both colors clean, model hash
+correct, tablebase fires from the extracted copy specifically. Saved as
+`submission_v3.zip` / `v3_baseline/`.
+
+**Deliberately not done in this round**: Late Move Reductions (LMR). It's the other
+half of the "attack search depth directly" plan and was scoped for this round, but
+given how much new search logic had already landed (SEE, check extensions, null-move)
+and how much testing time each individually needed, adding a fourth interacting piece
+of search logic in the same pass was judged not worth the risk of another
+hard-to-isolate bug. LMR needs its own dedicated round: never reduce captures, checks,
+killer moves, or TT moves; only reduce sufficiently late quiet moves at sufficient
+remaining depth; always re-search at full depth if a reduced search unexpectedly beats
+alpha.
+
+## Task: king-safety overlay -- REJECTED, fully reverted
+
+Champion frozen as `champion_v3tt/` (v3 + TT fix, byte-identical to live tree at
+freeze time). `engine/king_safety.py`: cheap classical overlay (pawn shield, open/
+semi-open files, king-zone attacker count with nonlinear scaling, heavy-material
+scale-down), added on top of the network output in `engine/eval.py`, gated by a
+`KING_SAFETY_SCALE` constant for the sweep. Verified no existing feature overlap
+(`engine/features.py` has no explicit king-safety signal).
+
+**Sweep result (scales 0.0/0.5/1.0/1.5/2.0), 7-position regression suite**: the
+overlay's raw output was negligible everywhere tested -- the Round-1 `h5` position
+scored an exact **0** at every scale (eval and chosen move byte-identical across
+the full sweep, still plays `h4h5`), and even a deliberately-constructed "exposed,
+no pawn shield" position only produced -6cp. Root cause: the overlay scores
+*current* attackers in the king zone, but the Round-1 regression is about a
+*proactive* structural weakening (pushing the h-pawn while uncastled) with no
+attacker present yet -- exactly the case this design can't see. The free-queen
+override case behaved correctly (always took the queen, no over-defensiveness),
+but that's moot given the primary target case showed zero effect.
+
+**Rejected without running the full arena**: the mandatory bar ("Round-1 behavior
+materially improves") failed outright and identically at every tested scale, so
+further tuning within this design wouldn't help -- the mechanism is wrong, not the
+coefficients. Fully reverted: `engine/king_safety.py` deleted, `engine/eval.py`
+diffed byte-identical against `champion_v3tt/engine/eval.py`. Champion unchanged.
+
+If revisited, the design needs to score the *resulting* structure a candidate move
+creates (e.g. evaluate king danger one ply ahead, or fold a "will this open/weaken
+my own shield" term into move ordering) rather than only the current position's
+attacker count -- a meaningfully different mechanism, not a coefficient retune.
+
+## Task: TT mate-score fix (kept) + bottleneck optimization (reverted) -- KEEP V3
+
+**TT mate-score bug: confirmed real, fixed, kept.** Neither store nor retrieve
+re-based a mate score by ply (see Task 1 below). Added `_tt_store_score`/
+`_tt_retrieve_score` (`engine/search.py`) applying the standard rebase at all 3
+store sites and the 1 retrieve site. `tests/test_tt_mate_scores.py`: round-trip
+identity, cross-ply reconstruction, ordinary-score no-op -- all pass. Tactical suite
+7/8 (same known tablebase false-alarm), perft/regression tests unaffected. Isolated,
+independently validated, kept regardless of the optimization outcome below.
+
+**Profiling** (lightweight: cProfile + counters over 10 fixed FENs x 3 time budgets,
+~14s total wall, not built out further): movegen 33.1%, feature_extraction 24.9%,
+SEE 15.2%, ONNX inference 8.7%, ordering 2.8%, TT 1.1%. qnodes (161,859) exceeded
+main_nodes (86,461) 1.87x. Movegen is python-chess's own legal-move generation --
+out of scope (ground-truth dependency, replacing it is a different, much larger and
+riskier undertaking). Tried two feature-extraction micro-optimizations
+(bitboard+numpy vectorization, flat-array instead of dict lookup): both verified
+correct but gave 0% and 6.7% speedup respectively -- not worth adopting for the
+complexity added. SEE's `board.copy(stack=False)` per call was the one change
+tried: replaced with push/pop symmetry on the real board (try/finally-guaranteed
+restoration). Verified 0 mismatches and 0 state leaks across 1373 real capture
+positions, ~11.8% microbenchmark speedup, ~10% NPS gain on the Round-2 FEN
+(35,152 -> 38,681), same nominal depth (3) on that position.
+
+**Paired arena, candidate vs frozen `v3_baseline`, 20 games**: +6 =5 -9, 42.5%. Below
+50%, not a confirmed regression given single-digit speedups rarely resolve cleanly
+in 20 games, but not the required "measurable improvement" either -- and the
+instructions are explicit not to accept on microbenchmark/NPS numbers alone.
+
+**Verdict: optimization reverted in full** (`engine/see.py` back to the
+`board.copy()` version, byte-identical to `v3_baseline/engine/see.py`); **TT fix
+kept** in the live tree per the explicit instruction to keep it independently.
+`v3_baseline/` and `submission_v3.zip` untouched throughout -- no v4 zip built,
+since the live tree is not a confirmed improvement over the frozen champion. The
+live tree currently differs from v3 by exactly the TT fix; treat that as the
+starting point for the next optimization attempt against the *real* bottleneck
+(movegen), not a new deployable version.
+
+## Task 1 (of a larger multi-task plan): qsearch correctness and Round-2 regression -- CLOSED, no code change
+
+v3 is frozen (`submission_v3.zip` / `v3_baseline/`) and treated as the current live
+champion. This task was pure investigation against the unmodified live tree (identical
+to `v3_baseline/`) plus one isolated scratch copy for experiments; nothing in
+`engine/`, `agent.py`, or `v3_baseline/` was touched.
+
+**8-question inspection of `_negamax`/`_quiescence` interaction** (see the conversation
+for full detail; summary here):
+1. Entering qsearch in check: `_quiescence` checks `is_check()` first, skips stand-pat,
+   searches the full legal move list (which, in check, is exactly the evasions).
+2. Stand-pat is forbidden in check -- unconditionally, structurally (different branch).
+3. All legal evasions are searched when in check, no filtering.
+4. Captures: always. Promotions: only if also a capture (a quiet promotion is invisible
+   to qsearch). Quiet checks: not searched outside the in-check branch. Evasions: yes,
+   fully, when in check.
+5. Yes, a forcing sequence *can* disappear at the depth-0 boundary, specifically for a
+   **quiet (non-capturing) check** reached after quiescence has already started (the
+   main search's check extension doesn't apply inside `_quiescence`). Does not apply to
+   checks delivered via a capture -- those are ordinary captures to qsearch.
+6. Mate-distance scoring (`-MATE + ply`) is internally consistent between the two
+   functions (same formula, same threaded `ply`). Found a separate, real issue while
+   checking this: neither TT store nor retrieval re-bases a mate score for the ply it's
+   read at (the classic "TT mate-score bug"). Flagged, not fixed here -- different
+   mechanism than what this task was scoped to, likely narrow impact since most stored
+   scores aren't mate scores.
+7. No -- `_quiescence` never touches the TT at all (verified: no `self.tt.get`/`store`
+   calls anywhere in it). Zero risk of bound-semantic confusion from that source; also
+   zero TT-assisted speedup for qsearch (a missed optimization, not a bug).
+8. No -- SEE only reorders (never filters), no delta pruning exists, no capture
+   filtering exists. Alpha-beta's cutoff is exact regardless of move order. The real gap
+   is Q4/Q5's structural one, not a pruning-heuristic bug.
+
+**Round-2 loss reconstruction** (`Bxa7 ... Rxc2+` sequence, exact FENs recovered via
+`chess.pgn` parsing, not manual transcription): confirmed **v3, unmodified, at the real
+game's exact time budget (94.3s), still plays 17.Bxa7**, the same move that lost the
+game. More time does not fix it either -- still Bxa7 at depth 5 (30s). Per-root-move
+score instrumentation showed Bxa7 is genuinely top-ranked by the search (-24 vs next
+best -79), not a tie-break artifact.
+
+Traced the actual mechanism precisely: asking the engine what Black should play after
+Bxa7, at *fixed* depths 1 through 5, shows `Rxc2+` is invisible (scored ~24-48, some
+other move preferred) at depths 1-4 and only found at depth 5 (score jumps to +300).
+Since `Rxc2+`/`Qxc2`/`Bxc2` are all captures already covered by ordinary quiescence,
+this **rules out a qsearch design bug** as the mechanism -- confirmed further by
+disabling qsearch entirely in the scratch copy: Black still needs real depth to find
+`Rxc2+`, and, counter-intuitively, White's decision at the *real time budget* actually
+changed (avoided Bxa7) with qsearch off, most likely because removing quiescence's
+added per-node cost let iterative deepening reach a higher nominal depth in the same
+wall-clock time, not because qsearch itself was misleading the search. This directly
+motivates Task 2 (profiling) rather than any speculative fix here.
+
+**Permanent regression tests added** (`tests/test_regressions.py`):
+- `test_sufficient_depth_finds_the_refutation` -- **passes now**, locks in that Black's
+  search correctly values `Rxc2+` given real depth (5), protecting this from silently
+  regressing when future search changes (LMR, etc.) land.
+- `test_realistic_budget_avoids_the_blunder` -- **marked `@unittest.expectedFailure`**,
+  documents the known, currently-unfixed gap (White still plays Bxa7 at the real
+  budget) so progress is visible in test output rather than requiring re-derivation.
+  Flip off `expectedFailure` once Task 2/3 work actually closes this gap -- don't leave
+  it silently expected-to-fail after the real issue is fixed.
+
+**Verdict: mechanism conclusively ruled out (not a qsearch bug); no code change made.**
+Per your own acceptance criteria, a change here needs profiling data first (measure
+node cost, don't guess). This is exactly what Task 2 is for.
+
+## Known open items, roughly by leverage
+
+1. Late Move Reductions (LMR) -- see above, scoped and deliberately deferred to its own
+   round rather than bundled with this one.
+2. GM game data -- tried and reverted (see above), not worth revisiting without a new,
+   more specific hypothesis (e.g. endgame-only filtering).
+3. Elo calibration -- proposed, not started: play the engine against Stockfish with
+   `UCI_LimitStrength`/`UCI_Elo` pinned at a few levels (e.g. 1200/1500/1800) to find
+   where the win rate crosses 50%, giving an actual calibrated strength estimate instead
+   of only relative-to-our-own-baselines numbers. Stockfish is already downloaded and
+   working (`data/stockfish/stockfish/stockfish-macos-m1-apple-silicon`).
+4. Pondering (contract explicitly allows thinking on the opponent's clock; unused).
+5. Bigger self-play + retrain loop using real rated-game losses now that round 1 has
+   been played and PGNs are available (if the dashboard allows further exports) --
+   real opponent diversity is higher-value data than self-play-only or GM-only.
+6. Eval architecture: bigger network, or explicit positional features (king safety,
+   pawn structure, mobility) beyond raw piece placement -- not attempted this round;
+   real risk given the GM-data experience showed eval changes need the full controlled-
+   comparison treatment before trusting a result.
+
+## Practical notes for whoever picks this up
+
+- `export PATH="$HOME/.local/bin:$PATH"` before any `uv run ...` -- `uv` was pip-installed
+  to the user's local bin, not on PATH by default in a fresh shell.
+- `make gate` runs ruff + mypy + 2 quick sanity games; run it after any change.
+- `make zip` rebuilds `submission.zip` from the live `agent.py`/`engine/`/`weights/`.
+- Training data lives under `data/`, which is entirely gitignored and entirely excluded
+  from packaging by construction (`harness/package.py` only zips root `*.py` files plus
+  the explicit `--include engine`).
+- Re-running the training pipeline from scratch: `training.build_dataset` (streams
+  Lichess, ~minutes) -> `training.prepare` (encodes features, ~1-2 min) ->
+  `training.train` (200 epochs, ~4-5 min on this machine's 15 cores). Self-play and GM
+  data merge into the same `training.prepare` step automatically if their files exist
+  under `data/`.
+
+## Task: search time-budget widening -- candidate, arena pending
+
+Started from the Round-5 observation "given 25s, searched ~1s to depth 3". Audited the
+full stop path: iterative deepening, deadline, TimeUp propagation through negamax and
+qsearch, mate break, MAX_PLY, ms/s conversion. **No stop-path bug.** A direct-deadline
+test (bypassing the budget formula, real 10s window) reached depth 6 cleanly and only
+stopped on TimeUp. `time_left_ms` is the remaining *game* clock, and
+`engine/clock.py::budget_seconds` deliberately allocates a per-move slice of it. The
+actual defect: that slice was far too small for the real contract (120s + 0.5s/move):
+3.5s per move on a full clock, ~1s at 25s left, because `_moves_left` assumed 20-45
+moves remained. Live games run 20-30 moves per side.
+
+Minimum change: `MIN_MOVES_LEFT` 20 -> 12, `MAX_MOVES_LEFT` 45 -> 28. Nothing else
+touched. A 40-move clock simulation from 120s leaves 37s (old: 58s); per-move share is
+recomputed from the actual clock every call, and the 50%/safety-margin clamps are
+untouched, so flag risk is structurally unchanged. Extreme-low-time sweep (0-1000ms,
+six positions, tablebase and mate cases, repeated calls): no crash, no illegal move.
+`tests/test_time_budget.py` locks in budget monotonicity, the half-clock clamp, and the
+Round-5 position. Round-5 at its real clock (51.7s): old depth 3, passive king retreat
+(walks into Rxf7+/Qf6+/Qg7#); new depth 5, `c3c2`, 5/5 runs. Round-2 Bxa7: unchanged
+(still depth 3; needs ~28s for depth 5 -- a throughput problem, not a budget one;
+`expectedFailure` test left in place). Round-1 h5: unchanged (h5 is not objectively a
+mistake, see forensics below). Paired arena vs `champion_v3tt` at the real
+120s+0.5s control: **+9 =5 -6 (57.5%) over 20 games** (four parallel 5-game shards:
+3-0-2, 2-2-1, 2-2-1, 2-1-2), terminations checkmate/threefold/adjudication only --
+zero timeouts, zero illegal moves, zero crashes. The original sequential 20-game run
+then landed at **+13 =3 -4 (72.5%)**, checkmate 17 / threefold 3 -- combined
+**22-8-10 over 40 games (65%)** vs the frozen champion at the real control.
+
+**Frozen as V4** (`v4_baseline/`, `submission_v4.zip`): differs from `champion_v3tt`
+in exactly one file, `engine/clock.py` (two constants). 34,202,358 bytes zipped /
+35,305,756 unzipped, 85 files, agent.py at the root. Validated from a fresh extraction
+of the zip: `weights/eval.onnx` MD5 `4b5e0cf9...` identical to v3's; harness games from
+the extracted copy as White and as Black vs greedy both won by checkmate; platform-exact
+`harness.sandbox` check: init 0.07s, replies 3-5% of clock at normal clocks, 50% at
+800ms left, 27% at 200ms left (the clamp working), every move legal, tablebase fires
+from the extracted copy. `make gate` clean. Ready to upload.
+
+## Candidate B: quiescence SEE + delta pruning -- in test
+
+Hypothesis: qsearch is ~65% of all nodes and searches every capture, including ones SEE
+already knows lose material; skipping those (and captures whose best-case gain can't
+reach alpha, margin 200cp; promotions always kept) buys the missing live ply without
+touching main-search pruning. One change, in an isolated scratch copy of V4
+(`engine/search.py::_quiescence` only; SEE itself untouched). Measured against V4 on
+the five corpus FENs + kiwipete + the Round-1 opening, nodes to depth 4: 1,601,723 ->
+1,027,373 (**-36%**), wall 44.7s -> 27.6s (**-38%**), same root moves at every depth
+except R1 d4 (Nc3 -> Nc5, both non-losing). Tactical suite 7/8 (same known tablebase
+false alarm). `tests/test_loss_corpus.py` (new: the five live first-errors replayed at
+half the local budget to approximate the platform's ~2x slowdown): 4 pass, R6 expected
+failure -- identical to V4. Round-2 regression tests unchanged. ruff/mypy clean.
+Arena vs `v4_baseline`, 3 shards x 5 games at 60s+0.25s (halved clock, both sides, so
+depth approximates live), per the 15-game cap now in force: **+8 =2 -5 (60%)**,
+shards 2-1-2 / 3-0-2 / 3-1-1, checkmate 13 / threefold 2, no timeouts. Neutral-or-
+better with a 38% time-to-depth gain behind it: **ACCEPTED**, applied to the live tree
+(`engine/search.py` is now V4 + this change; nothing else differs from `v4_baseline`).
+Not yet frozen or zipped -- C and D are being judged on top of it first.
+
+## Candidate C: numba feature encoder -- in test (stacked on B as `cand_bc`)
+
+Profiling had feature extraction at ~25% of node time. `engine/features.py` now fills
+the 770-vector in a numba-jitted loop over python-chess's 12 piece bitboards instead of
+iterating `piece_map()`; output is bit-identical to the original (pinned by the new
+`tests/test_features.py`: plain-Python reference vs encoder over a 4000-position random
+walk, plus 3000 more in the prototype). Compiled at import, no on-disk cache (read-only
+platform FS), and the runner emits `ready` only after `import agent`, so the compile is
+inside the 60s init budget: measured sandbox init 0.27s. Encoder alone 7us -> 3us per
+call. End to end, interleaved under identical load, nodes identical: B 31.4s -> B+C
+25.6s to depth 4 (**-18%**); vs V4 (44.7s) the pair is **-43%**, i.e. roughly the one
+live ply the forensics said is missing. ruff/mypy clean. Arena BC vs B, 3 x 5 games at
+60s+0.25s: **+7 =6 -2 (67%)**, shards 3-1-1 / 1-3-1 / 3-2-0, checkmate 9 / threefold
+6, no timeouts. **ACCEPTED**, applied to the live tree (`engine/features.py`). Live
+tree is now V4 + B + C; D is being judged on top.
+
+## Candidate D: material-correction weight -- measured, in test (stacked as `cand_bcd`)
+
+Follow-up to the Round-6 finding. The shipped net is `material + 200*tanh(net)`
+(training/model.py). Probed directly, no search: over ~5000 random-walk positions,
+removing one white pawn moves the eval by a median of exactly -100cp, but in **17%** of
+positions by less than 50cp (p90: +2cp); a knight by less than 50cp in **12%**. Not
+saturation -- the ignored cases span the whole eval range -- the +/-200cp correction
+simply has room to cancel a pawn, and does. Round-6 in those terms: after Nxe4 Nxe4
+Bxe4 the correction is -75 on +100 material; after Ba6 it is +77 on 0.
+
+Cheapest principled fix, no retraining: keep the material baseline, scale only the
+learned correction by CORRECTION_WEIGHT (eval.py). At 0.6 the Round-6 statics flip
+(+55 for the pawn vs +46 for Ba6); at 0.8 they do not. Results at 0.6: the Round-6
+corpus case passes at platform budget (test flipped from expectedFailure to a plain
+assertion); tactical suite 7/8 unchanged; the Round-2 deep-search test now picks
+17...Bxc2 instead of 17...Rxc2+ -- Stockfish d22 scores them +640 / +601 for Black
+(same queen win, transposes), so the test accepts both. Arena vs B+C, 3 x 5 at
+60s+0.25s: **+5 =7 -3 (57%)**, shards 1-4-0 / 1-2-2 / 3-1-1, no timeouts.
+**ACCEPTED** as neutral-or-better with a measured live failure fixed -- but it is the
+least certain of the three (an eval change on 15 games, and one shard was 4 draws), so
+it is the first thing to drop if V5 underperforms live. Applied to the live tree.
+
+## V5 = V4 + B + C + D -- frozen, validated, ready to upload
+
+`v5_baseline/`, `submission_v5.zip` (34,203,715 bytes zipped / 35,309,139 unzipped,
+85 files, agent.py at root). Differs from `v4_baseline` in exactly three files:
+`engine/search.py` (qsearch SEE/delta pruning), `engine/features.py` (numba encoder),
+`engine/eval.py` (CORRECTION_WEIGHT 0.6). Model weights unchanged (MD5 `4b5e0cf9...`,
+identical to v3). Validated from a fresh extraction: both colours win vs greedy;
+platform-exact sandbox init 0.20s with the numba compile inside it, replies 3-5% of
+clock at normal clocks, 50% at 800ms, 26% at 200ms, tablebase 8ms, every move legal.
+Full test suite 16 tests OK (one expected failure: Round-2 Bxa7 at real budget, a
+throughput gap). `make gate` clean. Local time-to-depth-4 vs V4: -43%.
+
+Chain of paired 15-game arenas at halved clock (approximates live depth), each vs the
+previous step: B vs V4 8-2-5, C vs B 7-6-2, D vs B+C 5-7-3; V4 vs V3 22-8-10 over 40
+at the real control. No timeouts anywhere. If V5 underperforms live, drop D first
+(revert `engine/eval.py` CORRECTION_WEIGHT to 1.0), then C, then B -- each is one file.
+
+## Researcher memo: what is still poor, ranked by games it costs (after V5)
+
+Facts first, one line each, then the ask. Everything measured on this machine unless
+marked live.
+
+1. **Depth is still the binding constraint.** Live effective depth was 2 (five games,
+   all first errors). V5 buys ~1 ply (time-to-depth-4 -43%). Round-2's Bxa7 needs
+   depth 5 = ~3x more nodes than V5 has. Main search has no move-count pruning at all:
+   every quiet move after the killers gets full depth. Ask: **LMR** (standard,
+   depth-2 null-window on late quiets, full re-search if it beats alpha). Expected
+   +1 ply. Risk: quiet tactical moves seen a ply late -- exactly what the corpus and
+   tactical suite test.
+   Measured (cand_e): nodes to depth 4 960k -> 367k (**-62%**), wall -49%, identical
+   root moves on all five corpus FENs, corpus 5/5, tactical 7/8 unchanged.
+2. **D (correction weight 0.6) is not free.** On 3k Stockfish-labelled positions the
+   net's error vs Stockfish *rises* with the weight cut: MAE 191 -> 218cp, sign
+   agreement 0.746 -> 0.719, almost all of it in decisive positions (|sf| >= 300:
+   349 -> 410cp); near equality it is flat (72.5 vs 72.7). It fixed one live pattern
+   (a cancelled pawn) by making every winning position look less won -- and draws
+   rose along the chain (threefold share 13% B, 40% C, 47% D at halved clock; one D
+   shard was 4 draws in 5). Ask: **measure conversion directly** (draw audit below);
+   if D's draws are thrown wins, revert D and fix material cancellation at training
+   time instead (lower CORRECTION_CAP_CP, retrain -- ~5 min).
+3. **Draws.** Repetition guard fires only at >= +300 and only for positions we've
+   already been asked about. Whether we shuffle away won games is unmeasured -- hence
+   `analysis/draw_audit.py`: paired games with PGNs kept, Stockfish checks every draw
+   for a >= +300 swing in the last 30 plies. Running.
+4. **Pondering is unused.** The contract gives us the core while the opponent
+   thinks; the opponent's think time roughly equals ours, so that is up to 2x nodes
+   per move for free, in the same process, with the TT already persistent. Ask: a
+   background search of the predicted reply between get_move calls with a hard stop
+   flag. Highest ceiling, highest risk (threading + memory); after LMR.
+5. **Opening book / opening training: no.** Rated games start from curated,
+   unpublished positions at move 6-8; a book of our own would never be on the board.
+   Our live first errors were at our moves 3-24 with a median of 10 -- middlegame,
+   not opening. Per-phase cp-loss scan over all six live games (Stockfish d12, our
+   moves only, positions already beyond +/-800 skipped): our moves 1-6 lose >= 100cp
+   14% of the time (5/36); moves 7-20 **26%** (20/77, seven of them >= 200cp); moves
+   21+ 13% (6/47, but these include the mates). The opening is our *least* bad phase.
+6. **"Pattern" training for tactics: no.** Every live tactical miss was a depth-2
+   artefact that the same net solves at depth 3-4. Training cannot substitute for
+   the ply; LMR and pondering can.
+7. Throughput micro-work (SEE copy, movegen) stays off the list: the previous SEE
+   push/pop attempt was reverted for no gain, movegen is python-chess.
+
+Execution order: LMR (arena vs V5) -> draw audit verdict on D -> pondering.
+
+**Draw audit result (V5 vs V4, 12 games, halved clock, PGNs + Stockfish d14 on every
+draw): +5 =7 -0 -- and 5 of the 7 draws were positions where V5 had >= +300 in the
+last 30 plies** (one at +1336, one where it had a forced mate on the board, both ended
+by threefold). That is the single largest measured leak: ~40% of games against a
+peer-strength opponent are half-points thrown from won positions. Cause, by
+inspection of the code: the search cannot see repetitions at all. `choose_move`
+rebuilds the board from a bare FEN, so `is_repetition()` has no history, and inside
+the tree a line that returns to a position already on the board scores as the static
+eval (+1336) rather than the draw it is. The existing guard only discounts re-playing
+a move we already chose from the identical FEN by 50cp -- irrelevant next to +1336.
+This outranks D's revert question (D's extra draws are a symptom of the same hole)
+and pondering. Fix = candidate G: repetition awareness in search (game history keys +
+search-path keys, any recurrence at ply >= 1 scores 0), measured with the draw audit
+itself, not just W/D/L.
+
+**LMR (cand_e): REJECTED.** Arena vs V5, 3 x 5 at 60s+0.25s: **+3 =4 -8 (33%)**,
+shards 1-0-4 / 1-2-2 / 1-2-2. Passed every static gate (corpus 5/5, tactics 7/8,
+regression tests, -62% nodes) and still lost: at the depths we actually reach (3-5), a
+depth-2 null-window look at every quiet move past the third is too blind, and our
+ordering (TT move, SEE captures, two killers, then generation order -- no history
+heuristic) is not good enough to make "late" mean "unlikely". Discarded entirely;
+the live tree never carried it. Lesson for the corpus: five positions catch depth
+regressions, not ordering-quality regressions -- the arena is still the judge.
+
+**Root cause of the thrown K+2P-vs-K win (audit game 1.2) is the tablebase probe,
+not the search.** `probe_move` picks max WDL then min DTZ, but in pawn endings Syzygy
+DTZ is measured to the next zeroing move, so after any Black move here DTZ is 2 for
+*every* move (king shuffle or pawn push alike). Ties are broken by generation order,
+which lists king moves first -> the "provably correct" move is Kh6-h7 forever, and
+the game is a threefold. The search itself finds f3f2 at depth 3. Fix (candidate H):
+among WDL-equal moves prefer zeroing moves (pawn pushes and captures cannot repeat and
+reset the 50-move counter), then min DTZ. Pawnless endings are unaffected (DTZ is
+informative there).
+
+**H (tablebase progress): ACCEPTED, applied to the live tree** (`engine/tablebase.py`;
+`tests/test_tablebase_progress.py` fails on V5, passes on H; KPPvK now plays out
+c4 Kg8 c3 Kh8 f2 ... f1=Q c1=Q Qf8# from the probe alone). Draw audit H vs V5, 12
+games at halved clock: **+7 =5 -0**, draws thrown by H from >= +300: **1** (V5 vs V4
+had thrown 5 of 12); 3 of the 5 draws were positions where *V5* had >= +300 and
+failed to convert. Live tree is now V5 + H. G2 (repetition awareness, on H) is in
+its own 12-game audit vs H.
+
+**Pondering prototype (cand_f, on LMR)**: sandbox slice with a 3s opponent think shows
+`ponder depth=4-5 nodes=115-131k` between moves, next-move reply latency unchanged
+(join cost within noise), 2 referee games vs V5 clean (+1 =1 -0). Parked behind G.
+
+## Rounds 7-12 (live): what V4 did and what V5 already changes
+
+Colours/results (user-confirmed): R7 W loss, R8 B win, R9 W win, R10 B draw, R11 B
+draw, R12 B win. **R7 was played by V3**, not V4: its per-move spend matches V3's
+budget formula (ratio 1.01) and not V4's (0.67). R8-R12 match V4 (1.00). Both draws
+were lost positions the opponent failed to convert (R10: promoted with check, then
+perpetual; R11: two queens, perpetual). Objectively V4 was losing 2 of its 5 games.
+
+All >= 150cp errors of ours (Stockfish d14, positions already beyond +/-1500
+skipped) and the replay of each through V4 and V5 at half the local budget:
+
+| game | our move | cp loss | V4 replay | V5 replay | V5 fixed d3/d4/d5 | read |
+|---|---|---|---|---|---|---|
+| R7 | 14.Na2 | -219 | Nb5 | Nb5 | Nb5/Nb5/Nb5 | live V3 depth |
+| R7 | 16.a4 | -198 | a4 | a4 | a4/Nh4/Nh4 | depth 4 |
+| R7 | 21.g4 (K on e1) | -175 | f4 | g4 | f4/g4/b3 | **eval: no shelter opinion** |
+| R7 | 23.Rg1 | -228 | Rg1 | Rg1 | Rg1/e4/Qc3 | depth 4 |
+| R7 | 28.Bc3 (Q fork) | -600 | Qg3 | Qe3 | Qg3/Qh3/Qe3 | depth 4 finds Qh3 |
+| R10 | 14...g5 | -216 | Bf6 | Ra6 | Bf6/Ra6/Ra6 | live depth (pattern) |
+| R10 | 38...Bxe2 (35s) | -418 | Bxe2 | Bxe2 | Bxe2/Bxe2/Qxe2 | **depth 5, low clock** |
+| R10 | 39...Rc7 (33s) | -302 | Qf6 | e5 | e5/Kg7/g4 | unstable, low clock |
+| R11 | 24...Rb8 | -177 | Rb8 | Rb8 | Rb8/Rb8/Ra8 | **depth 5** (shuffle) |
+| R11 | 27...Bb1 | -260 | Rxb7 | Rxb7 | Rxb7 x3 | live depth |
+| R11 | 36...Nb6 (37s) | -172 | Nf6 | Nf6 | Nb6/Nf6/Nb6 | unstable, low clock |
+| R11 | 38...Nd5 (34s) | -240 | Nd5 | Nd5 | Kh7/Nxd7/Nxd7 | depth 4, low clock |
+| R12 | 44...Kd5 (24s) | -291 | Bxd6 | Bxd6 | Bxd6/Kd5/Bxd6 | unstable, low clock |
+| R8 | 22...Nc5 | -205 | exf4 | exf4 | exf4/Nf6/Nf6 | live depth |
+| R9 | 12.Rh4 | -190 | Rh4 | Rh4 | Rh4/Rh4/h6 | depth 5 |
+
+Clusters, by evidence: (1) **depth 4-5 needed, mostly at 24-37s on the clock** -- 8 of
+15; V5's extra ply covers about half of them locally, and the platform is slower.
+(2) **Own-king pawn pushes**: R1 h5, R5 g5, R7 g4/h4, R10 g5 -- four games, three
+versions, both colours; the fixed-depth probes flip between the push and quiet moves,
+i.e. the eval has no opinion about its own shelter. (3) **Passive shuffles** (R11
+Rb8/Rb8, R10 Rc7/Rc7): flat eval, no history heuristic. Corpus now holds 10 first
+errors; `tests/test_loss_corpus.py` asserts R7/R10/R11/R12 and tracks R9 as open.
+
+Priorities from this: low-clock reserve in `clock.py` (the blunders cluster at 24-37s
+and V4 ended two games with 16-18s); a *tie-break-sized* shelter term gated by the
+four pattern positions; then history-heuristic ordering.
+
+**G2 (repetition awareness in search): NOT SHIPPED.** 12-game audit vs H at halved
+clock: +5 =4 -3 (58%), but draws thrown from >= +300: **2**, vs H's 1 in its own
+audit -- the mechanism it was built for did not move. The one visible effect was the
+intended mirror image: a lost game (Stockfish saw a forced mate against) held to a
+threefold. Neutral on games, no conversion gain, extra per-node work (a path set on
+every node): kept in scratch, not in the tree. The remaining thrown wins are eval
+disagreements (our eval did not think the position was won), not repetition blindness.
+
+**K (deterministic root tie-break instead of random.choice): REJECTED.** 12-game
+audit vs H at halved clock: +4 =3 -5 (46%), thrown wins 1. Ordering-first ties are
+no better than random ones -- the coin flip is in the eval's flatness, not in how
+the tie is broken. Kept in scratch only.
+
+## Round 13 (V5, White, loss) and the full stack's verdict
+
+Round 13 spend/budget matches V5 (1.00). Stockfish d14 on every White move: the
+decisive error is **12.Nh2?? (-227cp; 12.Nxd4)** -- after 11...Nd4 the retreat drops
+the h5 pawn and the initiative. 6.h4/7.h5 and 10.Qd2 are *not* flagged (each under
+120cp). Then an endgame played a ply short: 22.Ra5 / 29.Bc5 / 30.Ra3 / 31.Bb6 (each
+-130 to -145, the plan b5 available every time), 34.Rd3?? / 35.Bf4?? (-219 / -156,
+walking into 35...Rxf1+ 36.Kxf1 Bxd3+), and the king walk 46.Kxg5 / 47.Kf5 / 48.Ke4
+into the promoting f-pawn (mate). V5 replayed at platform budget reproduces **every**
+one of those moves -- the harness is faithful. The P+Q+T stack, replayed alone at the
+same budget, plays 34.Rc3 (oracle) and reaches depth 5 on 12.Nh2, where 12.Nxd4 first
+appears at depth 6 -- a throughput case, added to the corpus as known open
+(`round13_clanfinn`, `f3h2`). Corpus now 11 first errors.
+
+**Full stack (V6 + P + Q + T + pondering) vs V6, 24 games at halved clock:
++21 =2 -1 (92%)**, shards 5-1-0 / 5-0-1 / 5-1-0 / 6-0-0, no timeouts, no crashes.
+Applied to the live tree; full test suite 26 tests OK (3 known open: Round-2 Bxa7 at
+real budget, Round-9 Rh4, Round-13 Nh2; Round-11 Nd7 flipped to a plain assertion).
+Frozen as **V7** -- see below.
+
+## Close-out before the move-generator work (Sep 5)
+
+Checked: `make gate` clean; onnxruntime and torch are no longer imported at runtime
+(`agent` import loads neither); memory with pondering measured at 273 MB peak after 6
+moves x 5s ponder (~50k TT entries per move-cycle, ~0.5 KB each) -> `MAX_ENTRIES`
+lowered 2M -> 1M so the worst case is ~0.65 GB, not ~1.2 GB, against the 2 GB limit;
+stale onnxruntime docstring in search.py fixed; the tactical suite and its mate solver
+moved from a scratch directory into `analysis/` (`tactical_suite.py`, `mate_solver.py`)
+so they survive; `.gitignore` now excludes frozen baselines, built zips and syzygy.
+
+**Bug found and fixed (H2, `engine/tablebase.py`).** Playing KRRvK out from the probe
+against the longest-resisting defence gave "Re5?? Kxe5": DTZ counts to the next
+zeroing move and the opponent's *capture* is one, so min-DTZ rewards sacrifices. It
+still won that ending (KRvK), which is why the tactical suite's "false alarm" was
+tolerated for so long; in anything less lopsided it is a thrown win. Fix: among
+WDL-equal, non-zeroing moves, rank a move that leaves the opponent any capture below
+one that does not, then min DTZ. `tests/test_tablebase_progress.py` gains a KRRvK
+play-out that asserts both rooks survive to mate (fails on the old probe, passes on
+H2); KPPvK and KQvK play-outs unchanged. Applied to the live tree and V7 re-frozen.
+
+Also seen: V7 drew 2 of 18 gate-control games (5s+0.1s) against the *random* mover
+by threefold in `harness.arena` runs. Three audits with PGNs kept -- 8 + 12 (pre-H2)
++ 16 (with H2) = 36 games at the same control -- were **36 checkmates, no draws**, so
+the repetition did not reproduce where it could be inspected. Left open as a
+low-frequency observation (<= 2 in 54 games); `analysis/draw_audit.py` is the tool
+to catch it if it shows up again, and it is not something the peer-strength audits
+(thrown wins 1 in 12 for H) point at.
+
+## V7 = V6 + P + Q + T + pondering (+ H2) -- frozen, validated, ready to upload
+
+`v7_baseline/`, `submission_v7.zip` (34,973,279 bytes zipped / 36,142,315 unzipped, 87
+files, agent.py at root). Differs from `v6_baseline` in `agent.py` (ponder thread),
+`engine/search.py` (root PVS, aspiration, stop flag, ponder), `engine/eval.py` +
+new `engine/nn_eval.py` (numba forward pass), plus `weights/eval_weights.npz`
+(823,972 bytes, exported from the unchanged `eval.onnx`, which stays in the zip as the
+reference `tests/test_nn_eval.py` pins against). Validated from a fresh extraction:
+both colours win vs greedy; sandbox init 0.31s (both numba compiles inside), replies
+3-5% of clock at normal clocks, 52% at 800ms, 33% at 200ms, tablebase 17ms, every
+move legal, pondering active between moves. Rollback order if V7 disappoints live:
+pondering (agent.py) first, then aspiration (ASPIRATION_MARGIN), then the numba
+forward (eval.py import), then root PVS -- each independently revertible.
+
+## Structural round (after the five rejections): P, Q, F2
+
+Reframed: stop squeezing depth 3-4, remove the engine's own inefficiencies.
+
+**P -- principal-variation search at the root.** `_search_root` searched every root
+move with a full (-INF, INF) window, i.e. no alpha-beta at all between root siblings
+(a deliberate earlier choice so that every root move had an exact score for the
+random tie-break). Replaced with standard root PVS: first move full window, each later
+move a null-window "can you beat the best so far" probe, full re-search only on a
+fail-high; the repetition penalty is applied by raising that bar. Nodes to depth 5 on
+six corpus positions: **6,055,515 -> 1,051,393 (-83%)**, wall 163s -> 31s, and the
+root move *and score* are identical at every depth on every position -- the extra
+nodes were buying nothing. ~5x fewer nodes is on the order of +1.5 plies at the same
+clock. Gates and arena below.
+
+**Q -- the network forward pass in numba, from the bitboards.** The 770-vector is >95%
+zeros; the first layer is bias + at most 34 weight columns (NNUE-style), then
+256->32->1 dense, tanh cap. Weights exported from the ONNX file to
+`weights/eval_weights.npz` (`training/export_weights.py`, dev-only `onnx` dependency);
+`engine/nn_eval.py` computes the same arithmetic in a compiled loop, no feature vector,
+no onnxruntime call. Pinned by `tests/test_nn_eval.py`: max |numba - ONNX| = 0.0007cp
+over 3000 random-walk positions, material exact. Per eval: encode 2.4us + ORT 8.8us ->
+7.1us (**-37%**). Corpus/tactical/regression/features tests unchanged.
+
+P gates: corpus 18 tests OK with one *unexpected success* -- Round-11's 13...Nd7 (known
+open) is now avoided at platform budget, because depth 5 is reached (Ba6, the oracle
+move). Tactical 7/8 unchanged, Round-2 tests unchanged. Q end to end, same nodes, wall
+to depth 4 under load: 56.8s -> 46.3s (-18.5%). **P+Q together (`cand_pq`): the six
+corpus positions to depth 5 in 25.0s vs V6's 163.2s -- 6.5x.** All tests pass.
+**P arena vs V6, 24 games at halved clock: +14 =9 -1 (77%)**, shards 4-2-0 / 3-2-1 /
+4-2-0 / 3-3-0, no timeouts. The strongest single result of the project. ACCEPTED.
+Full stack (P+Q+T+pondering, `cand_f3`) vs V6: running.
+
+**T -- aspiration windows at the root (on P+Q).** The first root move at each
+iteration is searched in a +/-40cp window around the previous iteration's score,
+widened on the failing side (x2 each time, full window past +/-320); mate scores and
+the first iteration use the full window. Same six positions to depth 5: **1,051,387 ->
+471,588 nodes, 25.0s -> 11.9s**, every root move and score identical. Cumulative
+V6 -> P+Q+T: 6.06M -> 0.47M nodes (-92%), 163s -> 12s (13.7x) -- about two plies at
+the same clock. Gates below.
+
+T gates: 22 tests OK (R11 again an unexpected success), tactical 7/8, Round-2
+at the real budget still Bxa7 (depth 5 in 5.0s now; the refutation needs one more).
+
+**S -- quiescence TT probe/store (on P+Q+T): NO EFFECT.** 471,588 -> 465,049 nodes
+(-1.4%), identical results. Not worth the TT pollution risk. Dropped.
+
+**F2 -- pondering, rebased onto V6.** Same design as the earlier prototype (background
+search of the TT-predicted reply between moves, hard stop + join before the real
+search). 24-game arena vs V6 at halved clock: **+9 =10 -5 (58%)**, shards 3-3-0 /
+3-1-2 / 1-3-2 / 2-3-1, checkmate 14 / threefold 10, no timeouts, no crashes with the
+background thread under the referee. **ACCEPTED.** Note the local test understates
+it: here both engines run on their own cores and the opponent (V6) thinks for the same
+few seconds we do, so the pondered TT is only ever a few seconds deep; on the
+platform nodes are ~2x scarcer, so the same pondered nodes are worth more. Rebased
+onto P+Q+T as `cand_f3` (all tests pass), to be arena'd as the full stack.
+Full-stack sandbox check (platform-exact): init 0.43s with both numba compiles
+inside it, replies 3-5% of clock at normal clocks, 53% at 800ms (the 50% clamp plus
+~20ms to stop and join the ponder thread), 34% at 200ms, tablebase 16ms, every move
+legal; `ponder depth=5 nodes=45568 time=1.01s` between moves.
+
+## V6 = V5 + H -- frozen, validated, ready to upload
+
+`v6_baseline/`, `submission_v6.zip` (34,203,942 bytes zipped / 35,309,686 unzipped, 85
+files). Differs from `v5_baseline` in exactly `engine/tablebase.py`. Validated from a
+fresh extraction: both colours win vs greedy, sandbox init 0.21s, replies 3-5% of clock,
+51% at 800ms, tablebase 11ms, every move legal. Weights MD5 unchanged.
+
+## Candidate J: tie-break-sized shelter term -- NO EFFECT, not shipped
+
+Rebuilt the structural shelter term (own pawns in front of the king / plausible
+castling side, no attacker modelling) at SHELTER_SCALE 1.0 (a few centipawns) and gated
+it on the four own-king pawn-push positions at platform budget. Result: **V6's eval
+without the term already avoids all four pushes** (R1 -> Rg1, R5 -> b5, R7 -> f4,
+R10 -> Bf6); at scale 1 the term changes none of the four decisions; at scale 2 it
+starts steering R7/R10 to different quiet moves with no evidence they are better. The
+term's own numbers are as designed (push costs 4-8cp), it simply has nothing to break.
+Conclusion: the pawn-push pattern was a depth-2 artefact of V1-V4 that the extra ply
+in V5 removes; at tie-break size the term is a no-op, and above that it is the
+rejected x6 experiment again. Not worth 24 games. Closed unless the pattern reappears
+in V6's live games.
+
+Net for the evening's three-item plan (reserve / history / shelter): all three
+measured, none shipped. The cheap levers on the V5 line are exhausted; the remaining
+Elo is in throughput (move generation), as concluded before.
+
+## Candidate I: late-game clock reserve -- REJECTED
+
+`clock.py`: the per-move share is computed on (clock - 20s) while the clock is above
+40s, tapering to the real clock below that; clamps untouched. Replaying the real clock
+trajectories of rounds 6/10/11/12 through V5's formula vs I's: first-move budget 4.1s
+-> 3.5s (-15%), moves played with under 40s on the clock 19-22 -> 8-11 per game,
+final clock 15-26s -> 26-42s. Corpus/time/tablebase/TT tests 18 OK (2 known open).
+Arena vs H at the real control (120s+0.5s), two 5-game shards: **+3 =0 -7 (30%)**, all
+checkmates, no timeouts; third shard stopped as moot. Reading: 15% less thinking in
+the opening/middlegame costs more games than 15s more clock in the endgame saves --
+the sharp moments come earlier than the 24-37s blunders suggested, and depth then is
+what decides them. The live-clock trajectory analysis stands; the fix is not to
+reallocate but to get more depth per second. Reverted (never in the tree).
+
+## Candidate M: history-heuristic move ordering -- NO EFFECT, not shipped
+
+Standard from-to history table, updated on quiet-move beta cutoffs (depth^2), used to
+order quiets after the killers. Tests all pass, but nodes to depth 4 over the ten
+corpus positions: 1,913,408 -> 1,850,157 (**-3.3%**), root moves unchanged. At depth
+3-4 the TT move, SEE captures and two killers already carry the ordering; history has
+nothing to accumulate. Not worth 24 games. Revisit after the move-generator work, when
+depth 6+ gives it something to learn from (and LMR something to lean on).
+
+## Loss forensics harness (analysis/) -- findings
+
+`analysis/loss_forensics.py` scans each live-loss PGN with local Stockfish (d18,
+diagnostic only, never shipped) for the first of our moves losing >=150cp;
+`analysis/counterfactual.py` replays each such position through our own Searcher at
+1x/2x/4x budget, fixed depths 1-7, with null-move / check-extension / SEE ordering
+disabled independently, and with the game's accumulated TT state. Our colour per round
+is user-confirmed (`OUR_COLOR`), not inferred -- the heuristic detector mis-called R1.
+Durable outputs: `analysis/data/loss_corpus.json`, `analysis/data/counterfactual.json`.
+
+First errors (none is the move we had been hand-analysing; those were later,
+compounding errors): R1 `14.Nh2??` hangs the a4 knight (-330cp, best Bxh6). R2
+`10.Nb3?` allows Ncxe4 fork (-289, best f3). R3 `24...Rfe6?` (-342, best Rf7). R5
+`16...g5?` (-205, best b5).
+
+**Every one is INSUFFICIENT DEPTH, HIGH confidence.** R1, R2 and R5's live moves are
+exactly our fixed-depth-2 outputs and disappear at depth 3; R3 is fixed at 2x budget.
+Null-move, check-extension and accumulated state change nothing. Disabling SEE
+ordering reproduces the bad move in R1/R2/R5 (SEE is what makes depth 3 affordable).
+R5 is *not* an eval problem: the net's static preference for g5 is overturned one ply
+deeper. No tablebase or repetition involvement. Under the widened budget all four
+positions replayed at their real clocks now pick a non-losing move.
+
+**Which version played which round** (user-confirmed): R1-R3 = v1, R4 = v2 (win),
+R5 = v3. So three of four losses come from a superseded build -- but the mechanism
+transfers: replaying the four FENs through `v1_baseline` and `v3_baseline` at the
+real clocks *locally* gives the non-losing move every time (Nc3 / f3 / Rf8 / b5).
+The live builds did not. Live per-move spend / own-budget ratio is 1.01 in all four
+games (n=19-39 moves each), so the live engine used its full budget and still fell a
+ply short of what the same code reaches locally in the same wall time. Local time to
+complete depth 3 on these four positions: 1.3s / 1.3s / 0.5s / 0.8s vs live budgets
+2.2-2.6s -- **the platform is at least 1.8-2.6x slower per node than this machine**
+(R3's implied 4.5x is confounded: its live move is not reproduced at any depth locally
+and looks like a random tie-break among moves the flat eval scored identically).
+Consequences: local arenas overstate live depth by about one ply; a 1.5-1.75x budget
+widening is necessary but may not be sufficient to make depth 3 reliable live; raw
+throughput matters more than any local measurement suggests. `harness/` should get a
+slowdown knob (e.g. budget scaled by 0.4-0.5) so local games approximate live depth.
+
+**Round 6 (v3, Black, draw by threefold with a bare king -- a loss in all but name).**
+The opponent is an instant-mover (110ms/move, its clock rose all game) that reached
+Q+R+B+N vs K and could not mate. First error: `11...Ba6?` (-253cp; `11...Nxe4!` wins a
+clean pawn: 12.Nxe4 Bxe4, no recapture). **This one is EVALUATION, not depth** -- the
+first such case. Our engine plays Ba6 at 1x/2x/4x budget and at fixed depths 1-5;
+only depth 6 (75s locally) finds Nxe4. Mechanism, measured: the net's static eval of
+the position after Nxe4 Nxe4 Bxe4 (a full pawn up, no tactics left) is only +25 for
+Black, vs +77 after the quiet Ba6. The extra pawn is priced below piece placement, so
+qsearch sees the whole capture sequence and still prefers the quiet move. The next two
+moves (`12...dxe5` -191, `13...Qxd1` -188, a queen trade while worse) compound it --
+a "voluntary simplification when the net misreads material" cluster. Ablations, TT
+state: no effect. Clock projection under the new budget over this 48-move game: 16.7s
+left at the end (live v3: 38.5s) -- thinnest margin seen, no flag, note for a low-clock
+damping term later.
+
+Corpus now: 5 first-error positions; 4 depth (HIGH), 1 evaluation (HIGH).
+
+Next experiment by EV: ship the budget widening if the arena is neutral-or-better.
+After that the lever is throughput (nodes/s) -- R2's Bxa7 shows depth 5 is still
+out of reach in complex middlegames -- not eval features.
+
+## Task: structural king-shelter eval term -- REJECTED, fully reverted
+
+Separate from the earlier attacker-based king-safety overlay (rejected above): this
+term scored no enemy attackers at all, only the prospective cost of a king's own pawn
+shelter being weakened (missing/advanced shelter pawns, open/semi-open files near the
+king or its plausible castling destination, damped when queens are off).
+
+- Primary gate: passed. Round-1 pre/post-`h5` shelter penalty went -6 -> -10 (scale 1.0).
+- Coefficient sweep: passed. Scale >= 6.0 was needed before search stopped choosing
+  `h4h5`, switching to `f3g5`.
+- False-positive suite (6 constructed positions: opposite-wing pawn storms, a forced
+  material-winning tactic, queenless/opposite-castled/closed positions) at scale 6.0:
+  no case overrode a tactical or material decision; deltas were small except a real but
+  minor blind spot on closed positions (advanced central pawns priced as shelter damage
+  even when the position is locked and the advance is normal).
+- Tactical suite: clean (7/7 excluding the pre-existing tablebase false alarm).
+- NPS: no measurable cost (term is O(6) file scans, dominated by eval network cost).
+- Paired arena vs `champion_v3tt` at scale 6.0, 20 games: **+4 =3 -13 (27.5%)**. Fails
+  the "arena neutral or positive" acceptance bar outright, despite passing every gate
+  before it.
+- Reading: the coefficient large enough to fix the one known Round-1 pattern is also
+  large enough to distort ordinary middlegame pawn-structure judgment broadly enough to
+  lose a quarter of games net. A structural shelter term shaped like this is too blunt
+  an instrument at any coefficient that actually changes behavior -- REJECT, not a
+  tuning problem.
+- Reverted: `engine/eval.py` restored byte-identical to `champion_v3tt/engine/eval.py`;
+  `engine/king_shelter.py` deleted. Verified via `diff` and `make gate`. Champion
+  remains V3 + TT mate-score fix, unchanged throughout.

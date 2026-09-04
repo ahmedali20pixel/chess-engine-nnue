@@ -4,3 +4,10 @@ __pycache__/
 .ruff_cache/
 submission.zip
 *.pgn
+data/
+
+# frozen baselines, built submissions and shipped tablebases are artifacts, not source
+v*_baseline/
+champion_*/
+submission_v*.zip
+syzygy/

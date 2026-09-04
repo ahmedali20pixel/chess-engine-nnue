@@ -23,6 +23,9 @@ explicit = true
 
 [dependency-groups]
 dev = ["mypy>=1.18", "ruff>=0.14"]
+# Dev-machine-only tooling for training/train.py's ONNX export. Never imported by
+# agent.py: the platform only ever needs onnxruntime, already in [project.dependencies].
+training = ["onnx>=1.17"]
 
 [tool.ruff]
 line-length = 100
@@ -34,4 +37,8 @@ ignore = ["N818"]
 
 [tool.mypy]
 strict = true
-files = ["agent.py", "harness"]
+files = ["agent.py", "harness", "engine", "tests"]
+
+[[tool.mypy.overrides]]
+module = "onnxruntime"
+ignore_missing_imports = true
