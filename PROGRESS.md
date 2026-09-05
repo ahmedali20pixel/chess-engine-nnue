@@ -1202,9 +1202,17 @@ numba (a fixed-size table), which is a different project than a port.
   with the book: **+9 =8 -7 (54.2%)**, neutral-or-better -> folded as the V9.3
   candidate (release arena vs V9.2 at the real clock, 4 x 6, running). Reading: the
   first 10k own positions bought most of the gain; more of the same data is flat.
-- **Stockfish placement of V9.2, interim**: vs 2100 +1 =1 -4 after 6, vs 2400 +2 =1 -3
-  after 6 -- worse than V9 at 2100 on a small sample; full 12-game sets pending
-  before reading anything into it.
+- **V9.3 candidate (own3 net) release arena vs V9.2 at the real clock: +4 =15 -5
+  (47.9%). REJECTED**; live tree reverted to the V9.2 net. V9.2 stays the upload. The
+  next data round uses positions from V9.2's own play (self-play with the new net,
+  4 x 150 games) so the training distribution follows the engine, and a 512-hidden
+  variant is tried on it; judged by arena as always.
+- **Stockfish placement of V9.2 (real clock, book, 12 games per level)**: vs 2100
+  **+3 =4 -5 (41.7%)**, vs 2400 **+6 =2 -4 (58.3%)**; pooled over both levels +9 =6 -9
+  (50%) against V9's +11 =2 -11 (50%). Placement unchanged within noise, about
+  2200-2300 on Stockfish's UCI_Elo scale; the arena gains over V9 (52% then 60% in
+  paired play) do not show against Stockfish at this sample size. Losses mined into
+  the sparring corpus.
 - **Earlier V9.2 notes**: (1) log-based LMR (reduction grows with move index and depth)
   to buy the depth misses in the sparring corpus; (2) own-game position generation
   (V9.1 self-play from GM openings at a fast clock, SF-labelled) for the eval retrain
