@@ -1339,9 +1339,12 @@ numba (a fixed-size table), which is a different project than a port.
   V9.4). **WDL scale 700 net vs V9.4: +10 =10 -4 (62.5%). ACCEPTED** (val 191.6 /
   0.761 was slightly worse than scale 400's, and it wins the arena anyway: validation
   numbers rank nets poorly, arenas decide). Folded as the V9.5 candidate: suite +
-  real-clock release arena vs V9.4, auto-freeze if strictly above even. Root
-  repetition guard on the active net (100cp) vs V9.4: +7 =10 -6 after 23; re-tested
-  against V9.5 if that freezes.
+  real-clock release arena vs V9.4, auto-freeze if strictly above even. Suite green
+  (44 tests). **Release arena at the real clock vs V9.4: +7 =14 -3 (58.3%)**, no
+  failed terminations -> V9.5 freeze triggered (see below). Root repetition guard on
+  the active net (100cp) vs V9.4: **+7 =11 -6 (52.1%)**, neutral-or-better; re-tested
+  against V9.5. Opening-time candidate (1.6x share for moves <= 12) vs V9.4 at the
+  REAL clock: +1 =9 -1 after 11, two more shards running.
 - **Bug found (Sep 5 evening)**: `forward_from_accumulator` hardcoded the 200cp cap,
   ignoring `network.CAP`, so any lab net trained with a different cap ran mis-scaled
   at runtime (the extended-net path already took the cap). The cap-400 arena was
