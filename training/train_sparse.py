@@ -116,7 +116,14 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
     model = SparseEvalNet(args.hidden, args.cap)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=1e-5)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
-    loss_fn = nn.MSELoss()
+    mse = nn.MSELoss()
+
+    def loss_fn(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+        if args.wdl_scale > 0:
+            pred, target = torch.sigmoid(pred / args.wdl_scale), torch.sigmoid(target / args.wdl_scale)
+        value: torch.Tensor = mse(pred, target)
+        return value
+
     best = float("inf")
     best_state = {k: v.clone() for k, v in model.state_dict().items()}
     stats: dict[str, float] = {}
@@ -129,7 +136,7 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
             idx = perm[start : start + args.batch_size]
             optimizer.zero_grad()
             loss = loss_fn(model(xi_t[idx], xd_t[idx]), y_t[idx])
-            loss.backward()
+            loss.backward()  # type: ignore[no-untyped-call]
             optimizer.step()
             total += loss.item() * len(idx)
         scheduler.step()
@@ -192,6 +199,10 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) - 8))
     parser.add_argument("--tag", type=str, default="lab")
+    parser.add_argument(
+        "--wdl-scale", type=float, default=0.0,
+        help="if > 0, train on win probability sigmoid(cp / scale) instead of centipawn MSE",
+    )
     args = parser.parse_args()
     model, stats = train(args)
     print("best:", stats)
