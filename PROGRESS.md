@@ -1226,7 +1226,12 @@ numba (a fixed-size table), which is a different project than a port.
 - **Search retest: history-heuristic ordering** (flag `AICHESS_HISTORY`, default on
   in the candidate) vs V9.2, 24 games at halved clock: **+8 =9 -7 (52.1%)**.
   Neutral-or-better -> folded (HISTORY default on), suite + release arena at the real
-  clock vs V9.2; frozen as V9.3 only if that is above even, not merely at it.
+  clock vs V9.2. **Suite RED: the sparring corpus flips two cases** -- 2400_000 is now
+  avoided (unexpected pass) but 2100_001, which V9 and V9.2 avoided, is repeated
+  again. A change that reintroduces a mined mistake fails the gate; the arena gain was
+  within noise anyway. REJECTED and reverted; release arena stopped. V9.2 stays.
+  Search retest ledger since V9.1: adaptive null move accepted; log-LMR, time
+  extension, contempt (x2), history: rejected.
 - **King-relative inputs, proxy experiment** (`training/train_kb.py`): the 768
   piece-square rows duplicated per (white-king bucket, black-king bucket) pair, 4
   buckets per king (queenside/kingside half x home ranks/elsewhere), 12,288 rows
