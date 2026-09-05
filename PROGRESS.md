@@ -1345,7 +1345,15 @@ numba (a fixed-size table), which is a different project than a port.
   `submission_v95.zip` md5 **3ce9569e** (lab net md5 369563ce verified in the
   extraction). Fresh-extraction validation: hashes match, both colours vs greedy won
   by checkmate, sandbox clock probe worst reply/clock 0.51. **This is the upload;
-  V9.4 (28ead462) is the rollback slot.** Root repetition guard on
+  V9.4 (28ead462) is the rollback slot.** V9.5 soak: 20/20 vs greedy by checkmate,
+  no failed terminations.
+- **Guard candidate vs V9.5: +5 =14 -5 (50.0%)** -- exactly even, no measured gain,
+  REJECTED (the root guard was judging with the base net at 300cp; judging with the
+  active net at 100cp changes nothing measurable). **Opening-time candidate vs V9.4
+  at the real clock: +4 =15 -5 (47.9%)**, REJECTED: more time on moves 1-12 does not
+  pay for itself later in the game. Clock policy stays as V9's.
+- **Next eval lever**: the WDL scale trend (400 -> 700 improved the arena) continues
+  with scale 1000; hard-example mining after that. Root repetition guard on
   the active net (100cp) vs V9.4: **+7 =11 -6 (52.1%)**, neutral-or-better; re-tested
   against V9.5. Opening-time candidate (1.6x share for moves <= 12) vs V9.4 at the
   REAL clock: +1 =9 -1 after 11, two more shards running.
