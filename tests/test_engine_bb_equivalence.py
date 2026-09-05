@@ -110,12 +110,13 @@ class SearchEquivalence(unittest.TestCase):
     def setUp(self) -> None:
         # LMR and futility (on by default since V9) are selective: alpha-beta's exact
         # value only holds with both off, which is what this test specifies.
-        self._flags = (new_search.LMR, new_search.FUTILITY)
+        self._flags = (new_search.LMR, new_search.FUTILITY, new_search.REPETITION)
         new_search.LMR = False
         new_search.FUTILITY = False
+        new_search.REPETITION = False  # the python-chess engine has no in-tree detection
 
     def tearDown(self) -> None:
-        new_search.LMR, new_search.FUTILITY = self._flags
+        new_search.LMR, new_search.FUTILITY, new_search.REPETITION = self._flags
 
     def test_fixed_depth_scores_and_best_moves(self) -> None:
         cases = json.loads(CORPUS.read_text())

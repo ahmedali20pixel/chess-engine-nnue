@@ -36,9 +36,19 @@ LMR_FULL_DEPTH_MOVES = 3
 # searched when the static eval plus a margin cannot reach alpha. Standard; gated.
 FUTILITY_MARGIN_1 = 200
 FUTILITY_MARGIN_2 = 450
-ABORTED = -INF - 1  # sentinel: abort flag seen, result invalid
+ABORTED = -INF - 1
+# Contempt: a repetition is worth this much less than an equal position for the root
+# side (even plies are the root side to move), so the engine keeps playing for a win.
+CONTEMPT_CP = 25
 
-TT_BITS = 20
+
+@njit(cache=False)
+def _draw_score(ply: int) -> int:
+    return -CONTEMPT_CP if ply % 2 == 0 else CONTEMPT_CP
+
+  # sentinel: abort flag seen, result invalid
+
+TT_BITS = 22
 TT_SIZE = 1 << TT_BITS
 TT_MASK = TT_SIZE - 1
 
@@ -118,6 +128,10 @@ def negamax(
     use_lmr: bool,
     use_history: bool,
     use_futility: bool,
+    path_keys: np.ndarray,
+    game_keys: np.ndarray,
+    game_n: int,
+    use_rep: bool,
 ) -> int:
     nodes[0] += 1
     if abort[0] != 0:
@@ -126,6 +140,22 @@ def negamax(
         return 0
 
     key = core.transposition_key(state, undo)
+    if use_rep and ply > 0:
+        # A position seen earlier on the search path, or at an earlier root of this
+        # game, is a draw by repetition (first repetition already scored as one).
+        hm = int(state[15])
+        if hm >= 4:
+            k = ply - 2
+            while k >= 0 and ply - k <= hm:
+                if path_keys[k] == key:
+                    return _draw_score(ply)
+                k -= 2
+            j = 1
+            while k < 0 and game_n - 1 - j >= 0 and ply + 2 * j <= hm:
+                if game_keys[game_n - 1 - j] == key:
+                    return _draw_score(ply)
+                j += 1
+    path_keys[ply] = key
     tt_move = 0
     idx = tt_probe(tt, key)
     if idx >= 0:
@@ -153,6 +183,7 @@ def negamax(
             state, undo, acc, acc_stack, depth - 1 - NULL_MOVE_REDUCTION, -beta, -beta + 1,
             ply + 1, nodes, abort, tt, killers, history, weights, correction_weight,
             extended, cap, extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
+                path_keys, game_keys, game_n, use_rep,
         )
         core.unmake_null(state, undo)
         if null_score == -ABORTED or null_score == ABORTED:
@@ -222,18 +253,21 @@ def negamax(
                 state, undo, acc, acc_stack, depth - 2, -alpha - 1, -alpha, ply + 1, nodes,
                 abort, tt, killers, history, weights, correction_weight, extended, cap,
                 extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
+                path_keys, game_keys, game_n, use_rep,
             )
             if score != -ABORTED and score != ABORTED and score > alpha:
                 score = -negamax(
                     state, undo, acc, acc_stack, depth - 1, -beta, -alpha, ply + 1, nodes,
                     abort, tt, killers, history, weights, correction_weight, extended,
                     cap, extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
+                path_keys, game_keys, game_n, use_rep,
                 )
         else:
             score = -negamax(
                 state, undo, acc, acc_stack, depth - 1, -beta, -alpha, ply + 1, nodes,
                 abort, tt, killers, history, weights, correction_weight, extended, cap,
                 extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
+                path_keys, game_keys, game_n, use_rep,
             )
         accumulator.pop(state, undo, acc, acc_stack)
         if score == -ABORTED or score == ABORTED:

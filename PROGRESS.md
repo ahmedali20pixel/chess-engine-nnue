@@ -1141,8 +1141,14 @@ numba (a fixed-size table), which is a different project than a port.
 - **V9.1 candidate 2, soft/hard time extension** (1.5x when the best move changed or
   the score dropped 30cp; no new iteration after the soft deadline): vs V9, 24 games
   at halved clock with the book, **+5 =12 -7 (45.8%)**. REJECTED.
-- **V9.1 candidate 3, repetition detection + contempt 25cp**: shard 1 of 4 **+3 =3 -0**;
-  remaining shards and the TT 2^22 candidate running.
+- **V9.1 candidate 3, repetition detection + contempt 25cp** (a repetition on the
+  search path or against this game's root positions scores -25cp for the root side):
+  vs V9, 24 games at halved clock with the book, **+8 =11 -5 (56.3%)**. ACCEPTED.
+  Threefolds 10/24: contempt converts some, the rest are genuinely held positions.
+- **V9.1 candidate 4, TT 2^22 entries** (80 MB of arrays instead of 20 MB): vs V9,
+  **+9 =10 -5 (58.3%)**. ACCEPTED. Both folded into the live tree together (disjoint
+  changes: detection/contempt in the node entry, table size a constant); the combined
+  tree gets its own arena vs V9 before the V9.1 freeze.
 - **Sparring corpus (Sep 5 04:30)**: first >=150cp error (SF d18) in each lost
   Stockfish game -> `analysis/data/sparring_corpus.json`, replayed by
   `tests/test_sparring_corpus.py` at platform budget (clock estimated from the move

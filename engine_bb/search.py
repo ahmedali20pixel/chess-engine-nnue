@@ -61,6 +61,9 @@ COMPILED_NEGAMAX = os.environ.get("AICHESS_PY_NEGAMAX") != "1"
 LMR = os.environ.get("AICHESS_LMR", "1") == "1"
 HISTORY = os.environ.get("AICHESS_HISTORY") == "1"
 FUTILITY = os.environ.get("AICHESS_FUTILITY", "1") == "1"
+# In-tree repetition detection (search path + this game's root positions) scores a
+# repeated position as a draw; candidate, flag "0" switches it off.
+REPETITION = os.environ.get("AICHESS_REPETITION", "1") == "1"
 LMR_MIN_DEPTH = 3
 LMR_FULL_DEPTH_MOVES = 3
 _EXTRA = np.zeros(12, dtype=np.int64)
@@ -106,6 +109,9 @@ class Searcher:
         self.killers_nb = np.zeros((KILLERS_CAPACITY, 2), dtype=np.int32)
         self.moves_stack = np.zeros((128, core.MAX_MOVES), dtype=np.int64)
         self.abort = np.zeros(1, dtype=np.int64)
+        self.path_keys = np.zeros(MAX_PLY + 8, dtype=np.uint64)
+        self.game_keys = np.zeros(1024, dtype=np.uint64)
+        self.game_n = 0
 
     def _stopped(self) -> bool:
         return self._stop is not None and self._stop.is_set()
@@ -131,6 +137,7 @@ class Searcher:
             return
         self._stop = stop
         self.abort[0] = 0
+        self.path_keys[0] = np.uint64(position.transposition_key())
         nodes = [0]
         depth = 1
         previous: int | None = None
@@ -168,6 +175,7 @@ class Searcher:
             return move_uci(tablebase_move)
 
         position_key = position.transposition_key()
+        self._record_root(position)
         avoid: set[int] = set()
         if evaluate_state(position.state) >= REPETITION_GUARD_CP:
             avoid = self.position_visits.get(position_key, set())
@@ -217,6 +225,17 @@ class Searcher:
     def _set_abort(self) -> None:
         self.abort[0] = 1
 
+    def _record_root(self, position: Position) -> None:
+        """Root positions of this game since the last irreversible move, oldest first;
+        the current root also seeds the search path at ply 0."""
+        key = np.uint64(position.transposition_key())
+        if int(position.state[15]) == 0 or self.game_n >= self.game_keys.shape[0]:
+            self.game_n = 0
+        if self.game_n == 0 or self.game_keys[self.game_n - 1] != key:
+            self.game_keys[self.game_n] = key
+            self.game_n += 1
+        self.path_keys[0] = key
+
     def _child_score(
         self,
         position: Position,
@@ -238,6 +257,7 @@ class Searcher:
             (network.W1T, network.W2, network.B2, network.W3, network.B3),
             network.CORRECTION_WEIGHT, network.EXTENDED, network.CAP, _EXTRA,
             position.qmoves, position.qkeys, self.moves_stack, LMR, HISTORY, FUTILITY,
+            self.path_keys, self.game_keys, self.game_n, REPETITION,
         )
         nodes[0] += int(counter[0])
         if score == negamax_nb.ABORTED or score == -negamax_nb.ABORTED:
