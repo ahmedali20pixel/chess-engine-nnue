@@ -1222,6 +1222,10 @@ numba (a fixed-size table), which is a different project than a port.
   split; the bar is own4's val **MAE 201.8 / sign 0.735**. If it clears that by a
   clear margin the engine work (bucketed accumulator with refresh on king moves,
   trainer export, tests) is justified; if not, the eval ceiling is elsewhere.
+  **Result: MAE 199.9 / sign 0.737 vs 201.8 / 0.735 -- a 1% gain.** Not worth a day
+  of engine work; full 64-square HalfKP would not fit the 50 MB zip beside the
+  tablebases anyway. King-relative inputs are closed for this competition. The eval
+  line's remaining lever is label quality/positions, not architecture.
 - **Stockfish placement of V9.2 (real clock, book, 12 games per level)**: vs 2100
   **+3 =4 -5 (41.7%)**, vs 2400 **+6 =2 -4 (58.3%)**; pooled over both levels +9 =6 -9
   (50%) against V9's +11 =2 -11 (50%). Placement unchanged within noise, about
