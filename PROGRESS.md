@@ -1176,6 +1176,11 @@ numba (a fixed-size table), which is a different project than a port.
   (`data/own_games_v91.jsonl`, incremental). Pilot retrain (3.2M Lichess + GM +
   self-play + own-games x5 weight) launched to prove the pipeline; the full set
   (~600 games, ~40k positions) retrains when generation finishes. Judged by arena only.
+- **Adaptive null move (R = 2, 3 from depth 6) vs V9.1: +8 =9 -7 (52.1%). ACCEPTED**
+  (neutral-or-better); folded into the live tree as the V9.2 candidate tree, release
+  protocol (suite, real-clock book arena vs V9.1) before any freeze.
+- **Own-game labels**: 351 games -> **24,802** positions labelled (depth 14). Pilot net
+  (`sparse256_own1`, own-games x5, 9,986 positions) in its arena vs V9.1.
 - **Next (V9.2 track)**: (1) log-based LMR (reduction grows with move index and depth)
   to buy the depth misses in the sparring corpus; (2) own-game position generation
   (V9.1 self-play from GM openings at a fast clock, SF-labelled) for the eval retrain

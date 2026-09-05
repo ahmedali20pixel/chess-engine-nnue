@@ -30,6 +30,8 @@ UPPER = 2
 MATE_THRESHOLD = MATE - MAX_PLY
 NULL_MOVE_MIN_DEPTH = 3
 NULL_MOVE_REDUCTION = 2
+# V9.2: one more ply of null-move reduction deep in the tree (+8 =9 -7 vs V9.1).
+NULL_MOVE_DEEP_DEPTH = 6
 LMR_MIN_DEPTH = 3
 LMR_FULL_DEPTH_MOVES = 3
 # Futility pruning at the last two plies: a quiet move that does not give check is not
@@ -148,9 +150,10 @@ def negamax(
         and not core.last_was_null(state, undo)
         and core.non_pawn_material(state, int(state[12])) > 0
     ):
+        null_reduction = NULL_MOVE_REDUCTION + (1 if depth >= NULL_MOVE_DEEP_DEPTH else 0)
         core.make_null(state, undo)
         null_score = -negamax(
-            state, undo, acc, acc_stack, depth - 1 - NULL_MOVE_REDUCTION, -beta, -beta + 1,
+            state, undo, acc, acc_stack, depth - 1 - null_reduction, -beta, -beta + 1,
             ply + 1, nodes, abort, tt, killers, history, weights, correction_weight,
             extended, cap, extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
         )
