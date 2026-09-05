@@ -484,5 +484,23 @@
     "remaining_clock_ms": 75629,
     "pv_after_actual": [],
     "tablebase_applied": false
+  },
+  {
+    "round_name": "gauntlet95_pgn_2400_011",
+    "ply_index": 37,
+    "fen_before": "1n1n1rk1/p1p2ppp/1p6/3Nr3/1P6/P5P1/1B3PBP/3R1K2 b - - 3 23",
+    "actual_move": "e5h5",
+    "stronger_alternative": "e5e8",
+    "oracle_score_actual_cp": -71,
+    "oracle_score_best_cp": 124,
+    "cp_loss": 195,
+    "our_engine_score_actual": 0,
+    "our_engine_score_best": 0,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 45282,
+    "pv_after_actual": [],
+    "tablebase_applied": false
   }
 ]

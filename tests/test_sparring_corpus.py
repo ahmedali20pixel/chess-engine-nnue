@@ -40,6 +40,8 @@ KNOWN_OPEN: set[str] = {
     "gauntlet93_pgn_2100_007",
     "gauntlet93_pgn_2400_002",
     "gauntlet93_pgn_2400_010",
+    # V9.5's single loss at 2400 (repeated at platform budget)
+    "gauntlet95_pgn_2400_011",
 }
 
 
