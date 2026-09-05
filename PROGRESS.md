@@ -1229,8 +1229,14 @@ numba (a fixed-size table), which is a different project than a port.
   them (same recipe as the rejected own3, only the labels differ). Arena vs V9.2 at
   halved clock: **+9 =10 -5 (58.3%)** where the depth-14 version of the same
   positions scored 54% and then lost at the real clock. Label depth matters. Folded;
-  suite + release arena at the real clock vs V9.2, auto-freeze as V9.3 only if
-  strictly above even.
+  suite green (41 tests). **Release arena at the real clock vs V9.2: +8 =12 -4
+  (58.3%)**, no failed terminations. **V9.3 FROZEN (Sep 5 11:38)**: `v93_baseline/`
+  == live tree, `submission_v93.zip` md5 **30c114a9** (lab net md5 verified in the
+  extraction). Fresh-extraction validation: hashes match, both colours vs greedy won,
+  init 7.4 s (14.8 s at platform speed), worst reply/clock 0.51. **This is the
+  upload; V9.2 (cae49af8) is the rollback slot.** Soak and Stockfish placement of
+  V9.3 running; the V9.2 self-play positions are being relabelled at depth 18 for
+  the next net.
 - **Stockfish 1800 vs V9.2 (real clock, book)**: +8 =3 -1 (79.2%); V9 scored 95.8% on
   its (different) 12 games. Same tier, noisy; not a regression signal on its own.
 - **Search retest: history-heuristic ordering** (flag `AICHESS_HISTORY`, default on
