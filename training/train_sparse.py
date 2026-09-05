@@ -38,7 +38,7 @@ _VALUE = {chess.PAWN: 100, chess.KNIGHT: 320, chess.BISHOP: 330, chess.ROOK: 500
 
 
 def encode_sparse(
-    paths: list[Path], limit: int | None
+    paths: list[Path], limit: int | None, perspective: bool = False
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """indices (N x 32, uint16, padded with 768 = an all-zero row), dense (N x 2:
     side-to-move, material/1000), targets (N,), results (N, white win prob or NaN)."""
@@ -63,10 +63,17 @@ def encode_sparse(
     for line in lines:
         record = json.loads(line)
         board = chess.Board(record["fen"])
-        pieces = board.piece_map()
-        if len(pieces) > MAX_PIECES or not board.is_valid():
+        if len(board.piece_map()) > MAX_PIECES or not board.is_valid():
             skipped += 1  # the Lichess dump contains a few impossible positions
             continue
+        target_cp = float(record["cp"])
+        result = float(record["result"]) if "result" in record else float("nan")
+        if perspective and board.turn == chess.BLACK:
+            # mover-relative net: show every position from the side to move
+            board = board.mirror()
+            target_cp = -target_cp
+            result = 1.0 - result
+        pieces = board.piece_map()
         material = 0
         for k, (square, piece) in enumerate(pieces.items()):
             plane = (0 if piece.color == chess.WHITE else 6) + piece.piece_type - 1
@@ -75,9 +82,8 @@ def encode_sparse(
             material += value if piece.color == chess.WHITE else -value
         dense[i, 0] = 1.0 if board.turn == chess.WHITE else 0.0
         dense[i, 1] = material / MATERIAL_SCALE
-        targets[i] = max(-CP_CLIP, min(CP_CLIP, float(record["cp"])))
-        if "result" in record:
-            results[i] = float(record["result"])
+        targets[i] = max(-CP_CLIP, min(CP_CLIP, target_cp))
+        results[i] = result
         i += 1
         if i % 250_000 == 0:
             print(f"encoded {i:,}/{n:,} ({time.monotonic() - started:.0f}s)", flush=True)
@@ -105,7 +111,9 @@ class SparseEvalNet(nn.Module):
 def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
     torch.set_num_threads(args.threads)
     torch.manual_seed(0)
-    indices, dense, targets, results = encode_sparse([Path(p) for p in args.inputs], args.limit)
+    indices, dense, targets, results = encode_sparse(
+        [Path(p) for p in args.inputs], args.limit, args.perspective
+    )
     n = len(targets)
     rng = np.random.default_rng(0)
     order = rng.permutation(n)
@@ -131,7 +139,8 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
             if args.result_weight > 0 and result is not None:
                 # blend the oracle's win probability with the game's actual result
                 have = ~torch.isnan(result)
-                blended = (1 - args.result_weight) * target + args.result_weight * torch.nan_to_num(result)
+                weight = args.result_weight
+                blended = (1 - weight) * target + weight * torch.nan_to_num(result)
                 target = torch.where(have, blended, target)
         value: torch.Tensor = mse(pred, target)
         return value
@@ -176,7 +185,7 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
     return model, stats
 
 
-def export(model: SparseEvalNet, tag: str) -> None:
+def export(model: SparseEvalNet, tag: str, perspective: bool = False) -> None:
     LAB_DIR.mkdir(parents=True, exist_ok=True)
     embed = model.embed.weight.detach().numpy()[:768]  # 768 x H
     dense_w = model.dense_in.weight.detach().numpy()  # H x 2
@@ -194,6 +203,7 @@ def export(model: SparseEvalNet, tag: str) -> None:
         w3=np.ascontiguousarray(model.l3.weight.detach().numpy()[0].astype(np.float32)),
         b3=np.float32(model.l3.bias.detach().numpy()[0]),
         cap=np.float32(model.cap),
+        perspective=np.int64(1 if perspective else 0),
     )
     print(f"wrote {LAB_DIR / f'{tag}_weights.npz'}")
 
@@ -213,6 +223,10 @@ def main() -> None:
     parser.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) - 8))
     parser.add_argument("--tag", type=str, default="lab")
     parser.add_argument(
+        "--perspective", action="store_true",
+        help="mover-relative net: mirror black-to-move positions (runtime keeps two views)",
+    )
+    parser.add_argument(
         "--result-weight", type=float, default=0.0,
         help="with --wdl-scale: weight of the game result in the target (0 = oracle only)",
     )
@@ -223,7 +237,7 @@ def main() -> None:
     args = parser.parse_args()
     model, stats = train(args)
     print("best:", stats)
-    export(model, args.tag)
+    export(model, args.tag, args.perspective)
 
 
 if __name__ == "__main__":
