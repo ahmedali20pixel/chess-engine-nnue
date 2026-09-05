@@ -1467,7 +1467,12 @@ numba (a fixed-size table), which is a different project than a port.
   the first structural eval change to win an arena. Folded (accumulator, network
   flag, position allocation, weights). **Release arena at the real clock vs V9.5:
   +5 =17 -2 (56.3%)**, 17 draws by repetition between the two nets. Above even; the
-  automatic freeze was held back by one suite failure (see below), resolved by hand.
+  automatic freeze was held back by one suite "failure" that was a known-open case
+  now passing (unlisted), then frozen by hand. **V9.6 FROZEN (Sep 5 20:38)**:
+  `v96_baseline/` == live tree, `submission_v96.zip` md5 **6632d73c**; fresh-extraction
+  validation: hashes match, both colours vs greedy won by checkmate, init 8.4 s
+  (16.9 s at platform speed), worst reply/clock 0.51. **This is the upload; V9.5
+  (3ce9569e) is the rollback slot.**
 - **Opening-data two-view net (`open_persp`, 12k GM plies 11-30 at depth 14, x3) vs
   the two-view baseline: +4 =14 -6 (45.8%). REJECTED.** Opening data at depth 14
   does not help; if it returns it must be at depth 18 like everything that worked.
