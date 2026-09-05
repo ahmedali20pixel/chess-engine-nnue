@@ -1226,8 +1226,13 @@ numba (a fixed-size table), which is a different project than a port.
   openings): 4/4 by checkmate, no flag.
 - **Label quality**: the 35,771 V9.1 own positions relabelled at SF depth 18
   (`data/own_games_v91_d18.jsonl`, ~2.5 h on 4 workers); `sparse256_own_d18` trains on
-  them (same recipe as the rejected own3, only the labels differ) and its candidate
-  arena vs V9.2 launches automatically.
+  them (same recipe as the rejected own3, only the labels differ). Arena vs V9.2 at
+  halved clock: **+9 =10 -5 (58.3%)** where the depth-14 version of the same
+  positions scored 54% and then lost at the real clock. Label depth matters. Folded;
+  suite + release arena at the real clock vs V9.2, auto-freeze as V9.3 only if
+  strictly above even.
+- **Stockfish 1800 vs V9.2 (real clock, book)**: +8 =3 -1 (79.2%); V9 scored 95.8% on
+  its (different) 12 games. Same tier, noisy; not a regression signal on its own.
 - **Search retest: history-heuristic ordering** (flag `AICHESS_HISTORY`, default on
   in the candidate) vs V9.2, 24 games at halved clock: **+8 =9 -7 (52.1%)**.
   Neutral-or-better -> folded (HISTORY default on), suite + release arena at the real
