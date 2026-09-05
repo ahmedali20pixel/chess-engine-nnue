@@ -1315,8 +1315,10 @@ numba (a fixed-size table), which is a different project than a port.
   `network.CAP` (eval), and from the `cap` argument already threaded through the
   compiled search and quiescence. Base net unchanged (cap 200). The lab-network
   layout test (`cap * tanh`) would have caught this at fold time.
-- **Stockfish 2400 vs V9.3**: +1 =6 -5 (33%) against V9.2's 58% and V9's 42% on
-  different 12-game sets; 2100 set finishing. Pooled over levels once complete.
+- **Stockfish placement of V9.3 (real clock, book, 12 games per level)**: vs 2100
+  **+10 =0 -2 (83.3%)**, vs 2400 **+1 =6 -5 (33.3%)**; pooled **+11 =6 -7 (58%)**
+  against V9.2's 50% and V9's 50% on their own sets. Best 2100 result of any version;
+  the 2400 set is the weakest. Losses mined into the sparring corpus.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
