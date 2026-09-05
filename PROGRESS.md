@@ -1148,7 +1148,8 @@ numba (a fixed-size table), which is a different project than a port.
 - **V9.1 candidate 4, TT 2^22 entries** (80 MB of arrays instead of 20 MB): vs V9,
   **+9 =10 -5 (58.3%)**. ACCEPTED. Both folded into the live tree together (disjoint
   changes: detection/contempt in the node entry, table size a constant); the combined
-  tree gets its own arena vs V9 before the V9.1 freeze.
+  tree gets its own arena vs V9 before the V9.1 freeze. Full suite (41 tests) green;
+  ruff/mypy clean; peak RSS after two 60 s-clock searches **407 MB** of the 2 GB.
 - **Sparring corpus (Sep 5 04:30)**: first >=150cp error (SF d18) in each lost
   Stockfish game -> `analysis/data/sparring_corpus.json`, replayed by
   `tests/test_sparring_corpus.py` at platform budget (clock estimated from the move
