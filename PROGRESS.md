@@ -1181,6 +1181,15 @@ numba (a fixed-size table), which is a different project than a port.
   protocol (suite, real-clock book arena vs V9.1) before any freeze.
 - **Own-game labels**: 351 games -> **24,802** positions labelled (depth 14). Pilot net
   (`sparse256_own1`, own-games x5, 9,986 positions) in its arena vs V9.1.
+- **Pilot own-game net (`sparse256_own1`: 3.2M Lichess + GM + self-play + 9,986
+  V9.1 self-play positions at 5x weight, correction 0.6) vs V9.1: +12 =10 -1 after 23
+  of 24 (74%). ACCEPTED** -- the first eval change to win an arena, and by the widest
+  margin of any change since the bitboard core. The difference from the rejected clean
+  net is exactly the own-game positions. Folded into the live tree
+  (`weights/eval_lab_weights.npz`) on top of the null-move change; V9.2 release arena
+  (real clock, book, 24 games vs V9.1) running; the second net (`sparse256_own2`,
+  24,802 own positions) is arena'd against the pilot next. Self-play generation
+  stopped at 499 games to free cores.
 - **Next (V9.2 track)**: (1) log-based LMR (reduction grows with move index and depth)
   to buy the depth misses in the sparring corpus; (2) own-game position generation
   (V9.1 self-play from GM openings at a fast clock, SF-labelled) for the eval retrain
