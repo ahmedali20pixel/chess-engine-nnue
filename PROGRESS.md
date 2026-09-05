@@ -1449,7 +1449,9 @@ numba (a fixed-size table), which is a different project than a port.
   nets and the base net run exactly as before. Launcher: layout check (accumulator vs
   dense on mirrored features, 600 positions), depth-8 bench, arena vs V9.5.
 - **Outcome-aware net (`sparse256_res`, result weight 0.3 on the WDL target)**: val
-  195.9 / 0.755; arena vs V9.5 +5 =12 -2 after 19.
+  195.9 / 0.755; arena vs V9.5 **+3 =15 -6 (43.8%). REJECTED.** Blending the game
+  result into the target (30%) does not help at this data size; oracle-only targets
+  stay.
 - **Mop-up term vs V9.5: +7 =9 -8 (47.9%). REJECTED.** Nine of 24 draws by threefold
   either way, and the term does not change the round-19 h4 choice. V9.5 vs
   Stockfish-1500 (draw-count reference): 6/6 wins so far, no draws -- draws against

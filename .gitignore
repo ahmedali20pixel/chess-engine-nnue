@@ -11,3 +11,4 @@ v*_baseline/
 champion_*/
 submission_v*.zip
 syzygy/
+analysis/daily/dry_run.jsonl

@@ -70,7 +70,9 @@ class Relay:
                 f"screen {seen.board_fen()} {'w' if seen.turn else 'b'} vs tracked "
                 f"{self.solver.board.board_fen()} {'w' if self.solver.board.turn else 'b'}"
             )
-            step = Step(label, fen, False, mismatch, "", "", "MISMATCH -> re-sync", read_seconds, 0.0)
+            step = Step(
+                label, fen, False, mismatch, "", "", "MISMATCH -> re-sync", read_seconds, 0.0
+            )
             self.steps.append(step)
             return step
         answer = self.solver.solve()
