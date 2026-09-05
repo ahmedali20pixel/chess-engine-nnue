@@ -1329,9 +1329,15 @@ numba (a fixed-size table), which is a different project than a port.
   won them by checkmate), and V9.4 drew 8 of its 12 white release games. Hypothesis:
   the sigmoid loss saturates, so the net no longer separates "winning" from
   "winning more" and repeats in won positions. Measured next: 20-game greedy soak
-  (V9.3 scored 20/20). Until that is in, **V9.3 remains the recommended upload**.
-  Mitigations queued: WDL scale 700 net (less saturation), root repetition guard on
-  the active net at a lower threshold.
+  (V9.3 scored 20/20). **Soak result: V9.4 20/20 vs greedy by checkmate, no draws**
+  -- the warning does not reproduce; the two validation draws were at a 10 s + 0.5 s
+  clock and are not repeatable at 10 s + 0.1 s over 20 games. **V9.4 is the
+  recommended upload.** Still worth testing: the root repetition guard on the active
+  net (paired arenas show 10-15 threefolds per 24 games between near-equal nets).
+- **Re-tests against V9.4**: combined WDL+cap400 net **+4 =15 -5 (47.9%)**, cap-400 net
+  **+5 =8 -9 after 22** -- both REJECTED against the new baseline (they beat V9.3, not
+  V9.4). WDL scale 700 net (val 191.6 / 0.761, slightly worse than scale 400's 190.5 /
+  0.765) in its arena vs V9.4.
 - **Bug found (Sep 5 evening)**: `forward_from_accumulator` hardcoded the 200cp cap,
   ignoring `network.CAP`, so any lab net trained with a different cap ran mis-scaled
   at runtime (the extended-net path already took the cap). The cap-400 arena was
