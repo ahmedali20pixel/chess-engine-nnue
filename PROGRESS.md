@@ -1135,8 +1135,14 @@ numba (a fixed-size table), which is a different project than a port.
   repetition is not the problem, both sides are content with 0. Next: the same
   detection with contempt (repetition = -25cp for the root side) as a separate
   candidate.
-- **Stockfish placement, interim (real clock, book)**: vs 2100 3-3 after 6 games; vs
-  2400 +2 =2 -3 after 7. V9 sits near 2100-2200 on Stockfish's UCI_Elo scale.
+- **Stockfish placement, final (real clock, book, 12 games per level)**: vs 1800
+  **+11 =1 -0**, vs 2100 **+7 =0 -5 (58%)**, vs 2400 **+4 =2 -6 (42%)**. V9 sits
+  around **2200-2300** on Stockfish's UCI_Elo scale at the real control.
+- **V9.1 candidate 2, soft/hard time extension** (1.5x when the best move changed or
+  the score dropped 30cp; no new iteration after the soft deadline): vs V9, 24 games
+  at halved clock with the book, **+5 =12 -7 (45.8%)**. REJECTED.
+- **V9.1 candidate 3, repetition detection + contempt 25cp**: shard 1 of 4 **+3 =3 -0**;
+  remaining shards and the TT 2^22 candidate running.
 - **Sparring corpus (Sep 5 04:30)**: first >=150cp error (SF d18) in each lost
   Stockfish game -> `analysis/data/sparring_corpus.json`, replayed by
   `tests/test_sparring_corpus.py` at platform budget (clock estimated from the move
