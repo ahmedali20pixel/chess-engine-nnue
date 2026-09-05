@@ -1356,7 +1356,10 @@ numba (a fixed-size table), which is a different project than a port.
   scale 1000 (the 400 -> 700 step improved the arena); (b) hard-example mining: the
   V9.5 net's error vs the depth-18 labels on all 76,850 own positions has MAE 148cp;
   the hardest 30% (>= 164cp, 23,079 positions, `data/own_games_hard.jsonl`) are
-  oversampled 3x on top of the V9.5 recipe (scale 700). Root repetition guard on
+  oversampled 3x on top of the V9.5 recipe (scale 700).
+- **Stockfish placement of V9.5 (real clock, book)**: vs 2100 **+11 =1 -0 (95.8%)**
+  -- the best 2100 result of any version (V9.3 83%, V9.2 42%, V9 58%); 2400 set in
+  progress. Root repetition guard on
   the active net (100cp) vs V9.4: **+7 =11 -6 (52.1%)**, neutral-or-better; re-tested
   against V9.5. Opening-time candidate (1.6x share for moves <= 12) vs V9.4 at the
   REAL clock: +1 =9 -1 after 11, two more shards running.
