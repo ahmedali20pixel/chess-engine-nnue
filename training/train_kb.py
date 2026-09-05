@@ -84,6 +84,7 @@ def encode_sparse(
             continue
         material = 0
         wk, bk = board.king(chess.WHITE), board.king(chess.BLACK)
+        assert wk is not None and bk is not None  # is_valid() guarantees both kings
         pair = king_bucket(wk, True) * 4 + king_bucket(bk, False)
         for k, (square, piece) in enumerate(pieces.items()):
             plane = (0 if piece.color == chess.WHITE else 6) + piece.piece_type - 1
