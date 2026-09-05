@@ -1485,6 +1485,19 @@ numba (a fixed-size table), which is a different project than a port.
   paired arena and the extra progress terms have no draw-count to improve at this
   level, so `cand_convert` is shelved. Residual draws are in paired play between
   near-equal nets and against Stockfish-2400, which is not a conversion problem.
+- **Speed: the forward pass was the hot spot and was not vectorised.** Per-node cost
+  breakdown (microbenchmarks, two-view tree): forward **4.9 us**, generate 1.9-2.7,
+  order 1.5-2.1, push+pop 1.0, SEE 0.2, in_check 0.1. A first float32 attempt with
+  the side-to-move branch left inside the loop gained nothing (23.7 vs 22.9 s);
+  hoisting the branch and keeping everything float32 with fastmath takes the forward
+  to **0.80 us** in isolation and the depth-8 bench from **22.9 s to 11.5 s for the
+  same 4,975,555 nodes (431k nps, 2.0x)**. Cost: float32 rounding puts a leaf 1cp
+  off the float64 reference at int() boundaries (seen once in the accumulator test:
+  -330 vs -329), the same tolerance the equivalence test already allows. Candidate
+  `cand_f32`; arena vs the current baseline next.
+- **Two-view net side effect**: with V9.6's suite, two sparring cases that were
+  known-open since V9 now pass (`gauntlet_pgn_2100_000`, the original "Ng6" eval
+  miss, and `gauntlet93_pgn_2100_007`); unlisted.
 - **Speed: lazy SEE in capture ordering** (skip the swap-off when the victim is worth
   at least the attacker): depth-8 benchmark on the corpus positions 4.85M nodes /
   20.8 s vs V9.5's 4.67M / 18.8 s. No gain, slightly worse ordering. REJECTED. The
