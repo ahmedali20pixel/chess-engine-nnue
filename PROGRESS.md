@@ -1212,7 +1212,10 @@ numba (a fixed-size table), which is a different project than a port.
   (50%) against V9's +11 =2 -11 (50%). Placement unchanged within noise, about
   2200-2300 on Stockfish's UCI_Elo scale; the arena gains over V9 (52% then 60% in
   paired play) do not show against Stockfish at this sample size. Losses mined into
-  the sparring corpus.
+  the sparring corpus: 9 new cases (**20** total), V9.2 repeats 5 of the 9 and still
+  all 7 of V9's open cases at platform budget -> 12 known open. The own-game net did
+  not change any of the V9-era first errors; those remain search-depth and eval
+  targets for the king-relative rebuild.
 - **Earlier V9.2 notes**: (1) log-based LMR (reduction grows with move index and depth)
   to buy the depth misses in the sparring corpus; (2) own-game position generation
   (V9.1 self-play from GM openings at a fast clock, SF-labelled) for the eval retrain
