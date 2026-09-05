@@ -1341,7 +1341,11 @@ numba (a fixed-size table), which is a different project than a port.
   numbers rank nets poorly, arenas decide). Folded as the V9.5 candidate: suite +
   real-clock release arena vs V9.4, auto-freeze if strictly above even. Suite green
   (44 tests). **Release arena at the real clock vs V9.4: +7 =14 -3 (58.3%)**, no
-  failed terminations -> V9.5 freeze triggered (see below). Root repetition guard on
+  failed terminations. **V9.5 FROZEN (Sep 5 14:36)**: `v95_baseline/` == live tree,
+  `submission_v95.zip` md5 **3ce9569e** (lab net md5 369563ce verified in the
+  extraction). Fresh-extraction validation: hashes match, both colours vs greedy won
+  by checkmate, sandbox clock probe worst reply/clock 0.51. **This is the upload;
+  V9.4 (28ead462) is the rollback slot.** Root repetition guard on
   the active net (100cp) vs V9.4: **+7 =11 -6 (52.1%)**, neutral-or-better; re-tested
   against V9.5. Opening-time candidate (1.6x share for moves <= 12) vs V9.4 at the
   REAL clock: +1 =9 -1 after 11, two more shards running.
