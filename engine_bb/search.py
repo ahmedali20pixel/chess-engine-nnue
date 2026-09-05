@@ -59,7 +59,7 @@ COMPILED_NEGAMAX = os.environ.get("AICHESS_PY_NEGAMAX") != "1"
 # neutral at 0.57x nodes, PROGRESS.md); set the flag to "0" to switch one off. History
 # stays off (0.93x, no arena case). The equivalence tests switch both off themselves.
 LMR = os.environ.get("AICHESS_LMR", "1") == "1"
-HISTORY = os.environ.get("AICHESS_HISTORY", "1") == "1"
+HISTORY = os.environ.get("AICHESS_HISTORY") == "1"
 FUTILITY = os.environ.get("AICHESS_FUTILITY", "1") == "1"
 LMR_MIN_DEPTH = 3
 LMR_FULL_DEPTH_MOVES = 3
