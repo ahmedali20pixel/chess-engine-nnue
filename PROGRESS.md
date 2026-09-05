@@ -1215,6 +1215,12 @@ numba (a fixed-size table), which is a different project than a port.
   (52.1%)**, 15 draws. Neutral-or-better -> folded, suite + release arena at the real
   clock vs V9.2 (the own3 net passed this same bar and then lost at the real clock, so
   this is the deciding test, and the last of the "more of the same data" line).
+  **Release arena at the real clock: +7 =10 -7 (50.0%).** Exactly even; a version
+  with no measured gain is not worth the change risk, so NOT frozen; live tree
+  reverted to V9.2. The own-game data line is closed: the first 10k positions gave
+  +75%, everything after was flat. **V9.2 remains the upload.**
+- **Search retest: history-heuristic ordering** (flag `AICHESS_HISTORY`, default on
+  in the candidate) vs V9.2, 24 games at halved clock, running.
 - **King-relative inputs, proxy experiment** (`training/train_kb.py`): the 768
   piece-square rows duplicated per (white-king bucket, black-king bucket) pair, 4
   buckets per king (queenside/kingside half x home ranks/elsewhere), 12,288 rows
