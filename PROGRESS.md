@@ -1137,6 +1137,13 @@ numba (a fixed-size table), which is a different project than a port.
   candidate.
 - **Stockfish placement, interim (real clock, book)**: vs 2100 3-3 after 6 games; vs
   2400 +2 =2 -3 after 7. V9 sits near 2100-2200 on Stockfish's UCI_Elo scale.
+- **Sparring corpus (Sep 5 04:30)**: first >=150cp error (SF d18) in each lost
+  Stockfish game -> `analysis/data/sparring_corpus.json`, replayed by
+  `tests/test_sparring_corpus.py` at platform budget (clock estimated from the move
+  number, the harness PGNs carry none). First six losses: V9 repeats **5 of 6** at
+  platform budget (KNOWN_OPEN in the test). Three of the six errors come at ply 6-8,
+  i.e. the first or second move after the GM opening book -- the engine's own opening
+  play is a weakness the platform's curated starts will expose.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and

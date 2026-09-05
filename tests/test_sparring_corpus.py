@@ -1,0 +1,62 @@
+"""Regression corpus from Stockfish sparring losses (capped UCI_Elo, real clock, GM
+opening book; see PROGRESS.md "Stockfish placement"). Each case is the FIRST move of a
+lost game where our decision cost >= 150cp by Stockfish depth 18, replayed here at an
+estimated remaining clock with the platform slowdown applied, exactly like the live
+corpus. The bar is the same: do not repeat the move that lost. Cases the current build
+still repeats are listed in KNOWN_OPEN and reported as expected failures, so a fix
+shows up as an unexpected success and a regression as a failure.
+
+Data: analysis/data/sparring_corpus.json (scratchpad mine_sparring.py writes it)."""
+
+import json
+import unittest
+from pathlib import Path
+from typing import Any
+
+import chess
+
+from tests.engine_under_test import Searcher, scale_budget
+
+CORPUS = Path(__file__).resolve().parent.parent / "analysis" / "data" / "sparring_corpus.json"
+PLATFORM_SLOWDOWN = 0.5
+# V9 at platform budget repeats these five of the first six (Sep 5 2026); 2100_001 it
+# already avoids. Each is a target: unlist a case when a build stops repeating it.
+KNOWN_OPEN: set[str] = {
+    "gauntlet_pgn_2100_000",
+    "gauntlet_pgn_2100_002",
+    "gauntlet_pgn_2400_000",
+    "gauntlet_pgn_2400_002",
+    "gauntlet_pgn_2400_005",
+}
+
+
+def _cases() -> list[dict[str, Any]]:
+    return list(json.loads(CORPUS.read_text()))
+
+
+class SparringCorpus(unittest.TestCase):
+    def _replay(self, case: dict[str, Any]) -> None:
+        fen = str(case["fen_before"])
+        restore = scale_budget(PLATFORM_SLOWDOWN)
+        try:
+            move = Searcher().choose_move(fen, int(case["remaining_clock_ms"]) + 500)
+        finally:
+            restore()
+        self.assertIn(chess.Move.from_uci(move), chess.Board(fen).legal_moves)
+        self.assertNotEqual(
+            move, case["actual_move"], f"{case['round_name']}: repeated the sparring mistake"
+        )
+
+    def test_cases(self) -> None:
+        for case in _cases():
+            name = str(case["round_name"])
+            with self.subTest(case=name):
+                if name in KNOWN_OPEN:
+                    with self.assertRaises(AssertionError, msg=f"{name} now passes: unlist it"):
+                        self._replay(case)
+                else:
+                    self._replay(case)
+
+
+if __name__ == "__main__":
+    unittest.main()
