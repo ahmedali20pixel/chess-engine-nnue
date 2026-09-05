@@ -1179,7 +1179,8 @@ numba (a fixed-size table), which is a different project than a port.
 - **Adaptive null move (R = 2, 3 from depth 6) vs V9.1: +8 =9 -7 (52.1%). ACCEPTED**
   (neutral-or-better); folded into the live tree as the V9.2 candidate tree, release
   protocol (suite, real-clock book arena vs V9.1) before any freeze.
-- **Own-game labels**: 351 games -> **24,802** positions labelled (depth 14). Pilot net
+- **Own-game labels**: all 503 self-play games -> **35,771** positions labelled (SF
+  depth 14, `data/own_games_v91.jsonl`); third net `sparse256_own3` training on them. Pilot net
   (`sparse256_own1`, own-games x5, 9,986 positions) in its arena vs V9.1.
 - **Pilot own-game net (`sparse256_own1`: 3.2M Lichess + GM + self-play + 9,986
   V9.1 self-play positions at 5x weight, correction 0.6) vs V9.1: **+13 =10 -1 (75%)**.
