@@ -1295,6 +1295,15 @@ numba (a fixed-size table), which is a different project than a port.
   plays Kd7 (fixed by the depth-18 net), Na4 -> plays Ne4 (not the blunder), Ba7 ->
   still Ba7 at 0.5x and 1x, ...h6 only at 3x (a depth miss in a tactical spot; open).
   All three added to the live corpus (`round16_*`); Ba7 marked known-open.
+- **Eval extension plan (Sep 5 evening)**, ranked by cost, every item judged by arena
+  vs V9.3: (1) win-probability loss `sigmoid(cp/400)` instead of centipawn MSE
+  (`--wdl-scale`, training only); (2) output cap 400 instead of 200 (the correction is
+  capped at +-200cp x0.6, too small for king attacks / positional deficits like the
+  round-16 slide); (3) output buckets by material phase (shared first layer, four
+  small heads; small forward change); (4) hard-example mining on the 100k own
+  positions; (5) two-perspective accumulator (mover-relative features; a day of engine
+  work); (6) depth-24 labels on the own positions (background compute). (1) and (2)
+  are training now on the d18b inputs, candidate arenas automatic.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and

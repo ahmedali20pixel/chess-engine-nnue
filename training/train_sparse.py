@@ -120,7 +120,8 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
 
     def loss_fn(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
         if args.wdl_scale > 0:
-            pred, target = torch.sigmoid(pred / args.wdl_scale), torch.sigmoid(target / args.wdl_scale)
+            pred = torch.sigmoid(pred / args.wdl_scale)
+            target = torch.sigmoid(target / args.wdl_scale)
         value: torch.Tensor = mse(pred, target)
         return value
 
