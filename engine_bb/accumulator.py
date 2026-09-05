@@ -21,35 +21,61 @@ HIDDEN = 256
 
 
 @njit(cache=False)
+def _mirror(feature: int) -> int:
+    """The same piece-square seen from the other side: colour swapped, ranks flipped."""
+    plane = feature // 64
+    square = feature % 64
+    return ((plane + 6) % 12) * 64 + (square ^ 56)
+
+
+@njit(cache=False)
 def refresh(state: np.ndarray, w1t: np.ndarray, b1: np.ndarray, acc: np.ndarray) -> None:
     """acc = b1 + sum of the weight columns of every occupied piece-square."""
-    hidden = acc.shape[0]
+    hidden = w1t.shape[1]
+    two_views = acc.shape[0] == 2 * hidden
     for j in range(hidden):
         acc[j] = b1[j]
+        if two_views:
+            acc[hidden + j] = b1[j]
     for plane in range(12):
         mask = state[plane]
         square = 0
         while mask:
             if mask & np.uint64(1):
-                row = w1t[plane * 64 + square]
+                feature = plane * 64 + square
+                row = w1t[feature]
                 for j in range(hidden):
                     acc[j] += row[j]
+                if two_views:
+                    row2 = w1t[_mirror(feature)]
+                    for j in range(hidden):
+                        acc[hidden + j] += row2[j]
             mask >>= np.uint64(1)
             square += 1
 
 
 @njit(cache=False)
 def _add(acc: np.ndarray, w1t: np.ndarray, feature: int) -> None:
+    hidden = w1t.shape[1]
     row = w1t[feature]
-    for j in range(acc.shape[0]):
+    for j in range(hidden):
         acc[j] += row[j]
+    if acc.shape[0] == 2 * hidden:
+        row2 = w1t[_mirror(feature)]
+        for j in range(hidden):
+            acc[hidden + j] += row2[j]
 
 
 @njit(cache=False)
 def _sub(acc: np.ndarray, w1t: np.ndarray, feature: int) -> None:
+    hidden = w1t.shape[1]
     row = w1t[feature]
-    for j in range(acc.shape[0]):
+    for j in range(hidden):
         acc[j] -= row[j]
+    if acc.shape[0] == 2 * hidden:
+        row2 = w1t[_mirror(feature)]
+        for j in range(hidden):
+            acc[hidden + j] -= row2[j]
 
 
 @njit(cache=False)
@@ -134,15 +160,20 @@ def forward_from_accumulator(
         value = core_value(plane)
         sign = 1 if plane < 6 else -1
         material += sign * value * core.popcount(state[plane])
-    material_feature = material / 1000.0
-    size = acc.shape[0]
+    size = w1t.shape[1]
+    two_views = acc.shape[0] == 2 * size
+    white_to_move = int(state[12]) == 0
+    # Two-view net: the mover's view, mover-signed material, no side flag; the output
+    # is then from the mover's side and is flipped back to White's below.
+    offset = size if (two_views and not white_to_move) else 0
+    mover_material = material if (white_to_move or not two_views) else -material
+    material_feature = mover_material / 1000.0
     hidden = np.empty(size, dtype=np.float64)
     stm_row = w1t[768]
     mat_row = w1t[769]
-    white_to_move = int(state[12]) == 0
     for j in range(size):
-        h = acc[j] + mat_row[j] * material_feature
-        if white_to_move:
+        h = acc[offset + j] + mat_row[j] * material_feature
+        if white_to_move or two_views:
             h += stm_row[j]
         hidden[j] = h if h > 0.0 else 0.0
     out = b3
@@ -152,7 +183,10 @@ def forward_from_accumulator(
             s += w2[i, j] * hidden[j]
         if s > 0.0:
             out += w3[i] * s
-    return material * 1.0 + cap * np.tanh(out), material * 1.0
+    correction = cap * np.tanh(out)
+    if two_views and not white_to_move:
+        correction = -correction
+    return material * 1.0 + correction, material * 1.0
 
 
 @njit(cache=False)

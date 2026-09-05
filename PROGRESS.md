@@ -1463,8 +1463,22 @@ numba (a fixed-size table), which is a different project than a port.
   nodes / 22.6 s vs 4.67M / 18.8 s: the second view costs ~10-15% speed as expected.
   First arena was VOID (the launcher's working directory made the opponent path
   unresolvable, so the baseline "crashed" 24 times -- a harness-usage error, not an
-  engine crash); relaunched from the repo root: +4 =3 -2 after 9 (slow under machine
-  load, ~20 min per game per shard).
+  engine crash); relaunched from the repo root: **+9 =10 -5 (58.3%). ACCEPTED** --
+  the first structural eval change to win an arena. Folded (accumulator, network
+  flag, position allocation, weights); suite + real-clock release arena vs V9.5,
+  auto-freeze as V9.6 only if strictly above even.
+- **Rounds 22-24 (live, wins as black/white/black)**: platform depth **7.5 / 8.8 /
+  8.9 mean** (max 11-14) at 117-134k nps. Oracle scan of our moves: round 22 clean
+  (mean loss 16cp), round 23 clean (20cp; four 100-190cp inaccuracies all in a won
+  endgame), round 24 mean loss 202cp -- dominated by **49...Rxf2+ with a mate on the
+  board (Kf7, -8727cp, still +12 after)**, plus 43...g5 (-436), 36...hxg2, 34...h4:
+  the kingside pawn-push pattern (rounds 1, 5, 7, 10) is still there. Wins, but the
+  two leaks that would cost points against 2000+ opposition are conversion of
+  decisive positions and unforced pawn pushes in front of the king.
+- **Opening-phase data**: 12,000 GM positions from plies 11-30 labelled at depth 14
+  (depth 18 on 40k was too slow: no chunk finished in two hours). Retrain
+  `sparse256_open_persp` (perspective net + openings x3) running; it is compared
+  against whichever of V9.5 / the perspective net is the baseline when it lands.
 - **Conversion track, closed by measurement**: V9.5 vs Stockfish-1500 at the real
   clock **+12 =0 -0**, and 20/20 vs greedy: against weaker opposition V9.5 already
   converts; the round-19 draw came from the older net. The mop-up term lost its

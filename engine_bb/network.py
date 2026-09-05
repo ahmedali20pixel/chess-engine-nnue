@@ -24,6 +24,7 @@ W3: np.ndarray = _W3
 B3: float = float(_B3)
 CAP: float = 200.0
 EXTENDED = False
+PERSPECTIVE = False  # two-view (mover-relative) net: the accumulator holds both views
 # Scale on the learned correction (material baseline untouched). 0.6 for the base net
 # (PROGRESS.md, candidate D); the extended net is judged at 1.0 first.
 CORRECTION_WEIGHT = 0.6
@@ -31,8 +32,9 @@ CORRECTION_WEIGHT = 0.6
 
 def select_file(path: str, correction_weight: float = 1.0) -> None:
     """Load a base-layout (770-input) network from an npz -- lab candidates."""
-    global NAME, W1T, B1, W2, B2, W3, B3, CAP, EXTENDED, CORRECTION_WEIGHT
+    global NAME, W1T, B1, W2, B2, W3, B3, CAP, EXTENDED, CORRECTION_WEIGHT, PERSPECTIVE
     raw = np.load(path)
+    PERSPECTIVE = bool(int(raw["perspective"])) if "perspective" in raw else False
     W1T = np.ascontiguousarray(raw["w1t"])
     B1 = np.ascontiguousarray(raw["b1"])
     W2 = np.ascontiguousarray(raw["w2"])
@@ -46,7 +48,8 @@ def select_file(path: str, correction_weight: float = 1.0) -> None:
 
 
 def select(name: str) -> None:
-    global NAME, W1T, B1, W2, B2, W3, B3, CAP, EXTENDED, CORRECTION_WEIGHT
+    global NAME, W1T, B1, W2, B2, W3, B3, CAP, EXTENDED, CORRECTION_WEIGHT, PERSPECTIVE
+    PERSPECTIVE = False
     if name == "ext":
         if not nn_eval_ext.available():
             raise FileNotFoundError("extended network weights are not present")
@@ -65,5 +68,5 @@ def select(name: str) -> None:
 def describe() -> str:
     return (
         f"{NAME} network, {int(W1T.shape[0])} inputs, cap {CAP:.0f}cp, "
-        f"correction x{CORRECTION_WEIGHT}"
+        f"correction x{CORRECTION_WEIGHT}{', two views' if PERSPECTIVE else ''}"
     )
