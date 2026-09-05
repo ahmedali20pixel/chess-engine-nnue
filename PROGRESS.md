@@ -1465,8 +1465,15 @@ numba (a fixed-size table), which is a different project than a port.
   unresolvable, so the baseline "crashed" 24 times -- a harness-usage error, not an
   engine crash); relaunched from the repo root: **+9 =10 -5 (58.3%). ACCEPTED** --
   the first structural eval change to win an arena. Folded (accumulator, network
-  flag, position allocation, weights); suite + real-clock release arena vs V9.5,
-  auto-freeze as V9.6 only if strictly above even.
+  flag, position allocation, weights). **Release arena at the real clock vs V9.5:
+  +5 =17 -2 (56.3%)**, 17 draws by repetition between the two nets. Above even; the
+  automatic freeze was held back by one suite failure (see below), resolved by hand.
+- **Opening-data two-view net (`open_persp`, 12k GM plies 11-30 at depth 14, x3) vs
+  the two-view baseline: +4 =14 -6 (45.8%). REJECTED.** Opening data at depth 14
+  does not help; if it returns it must be at depth 18 like everything that worked.
+- **Float32 forward candidate arena vs the two-view baseline**: shard 1 +3 =2 -3;
+  three more shards running (32 games total, since 2x speed at the halved clock
+  should show clearly if it is real in play).
 - **Rounds 22-24 (live, wins as black/white/black)**: platform depth **7.5 / 8.8 /
   8.9 mean** (max 11-14) at 117-134k nps. Oracle scan of our moves: round 22 clean
   (mean loss 16cp), round 23 clean (20cp; four 100-190cp inaccuracies all in a won

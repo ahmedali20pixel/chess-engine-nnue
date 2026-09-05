@@ -36,9 +36,9 @@ KNOWN_OPEN: set[str] = {
     "gauntlet92_pgn_2400_000",
     "gauntlet92_pgn_2400_004",
     "gauntlet92_pgn_2400_006",
-    # V9.3's own losses (seven mined, four repeated at platform budget)
+    # V9.3's own losses (seven mined, four repeated at platform budget; 2100_007 solved
+    # by the two-view net)
     "gauntlet93_pgn_2100_000",
-    "gauntlet93_pgn_2100_007",
     "gauntlet93_pgn_2400_002",
     "gauntlet93_pgn_2400_010",
     # V9.5's single loss at 2400 (repeated at platform budget)
