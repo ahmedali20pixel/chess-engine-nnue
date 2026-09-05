@@ -1318,7 +1318,20 @@ numba (a fixed-size table), which is a different project than a port.
   above even. The combined net then challenges V9.4. Suite on the WDL tree: one
   failure, `round16_rh7`, under load 15 (two arenas running); re-run alone at load 5
   it passes 3/3 and plays ...Kd7 at 0.5x, 1x and 2x budget, so it is the same
-  load flake as before, not a regression; suite re-run at lower load for the gate.
+  load flake as before, not a regression; suite re-run at lower load for the gate:
+  green (44 tests). **Release arena at the real clock vs V9.3: +7 =14 -3 (58.3%)**, no
+  failed terminations. **V9.4 FROZEN (Sep 5 13:21)**: `v94_baseline/` == live tree,
+  `submission_v94.zip` md5 **28ead462** (lab net md5 29b15605 verified in the
+  extraction). Fresh-extraction validation: hashes match, both colours vs greedy
+  won, init 5.4 s (10.8 s at platform speed), worst reply/clock 0.50. **This is the
+  upload; V9.3 (30c114a9) is the rollback slot.** **WARNING**: both fresh-extraction
+  validation games vs greedy ended in threefold repetition (every earlier version
+  won them by checkmate), and V9.4 drew 8 of its 12 white release games. Hypothesis:
+  the sigmoid loss saturates, so the net no longer separates "winning" from
+  "winning more" and repeats in won positions. Measured next: 20-game greedy soak
+  (V9.3 scored 20/20). Until that is in, **V9.3 remains the recommended upload**.
+  Mitigations queued: WDL scale 700 net (less saturation), root repetition guard on
+  the active net at a lower threshold.
 - **Bug found (Sep 5 evening)**: `forward_from_accumulator` hardcoded the 200cp cap,
   ignoring `network.CAP`, so any lab net trained with a different cap ran mis-scaled
   at runtime (the extended-net path already took the cap). The cap-400 arena was
