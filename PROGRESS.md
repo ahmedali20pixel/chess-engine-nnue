@@ -1438,6 +1438,18 @@ numba (a fixed-size table), which is a different project than a port.
   like V9.5 and still h4 on the third) and `cand_convert` (mop-up + 12cp per rank for
   the winning side's passed pawns + root nudge against quiet non-pawn moves when
   ahead and the halfmove clock is running).
+- **Two-view (mover-relative) network, candidate `cand_persp`** (the structural eval
+  upgrade, started Sep 5 evening): the trainer mirrors every black-to-move position
+  (colours swapped, ranks flipped, target negated) so one net learns a single
+  perspective (`train_sparse --perspective`, export flag `perspective=1`). Runtime: the
+  accumulator array doubles (white-view half, mirrored black-view half, both kept
+  incrementally with the same weights); the forward pass reads the mover's half with
+  mover-signed material and flips the output back to White's view. No compiled
+  function signature changes: the layout is detected from the array sizes, so one-view
+  nets and the base net run exactly as before. Launcher: layout check (accumulator vs
+  dense on mirrored features, 600 positions), depth-8 bench, arena vs V9.5.
+- **Outcome-aware net (`sparse256_res`, result weight 0.3 on the WDL target)**: val
+  195.9 / 0.755; arena vs V9.5 running.
 - **Speed: lazy SEE in capture ordering** (skip the swap-off when the victim is worth
   at least the attacker): depth-8 benchmark on the corpus positions 4.85M nodes /
   20.8 s vs V9.5's 4.67M / 18.8 s. No gain, slightly worse ordering. REJECTED. The
