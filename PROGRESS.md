@@ -1420,6 +1420,15 @@ numba (a fixed-size table), which is a different project than a port.
   root guard let it cycle. Candidate `cand_norep` (V9.5 + the new root guard on the
   active net at 150cp) built; arena vs V9.5 and a gauntlet vs Stockfish-1800 to
   count draws. The three round-19 positions are in the live corpus (`round19_*`).
+  **Result: vs V9.5 +5 =7 -10 after 22 (39%), REJECTED; vs Stockfish-1800 +9 =3 -0
+  with three draws by threefold.** Forbidding repetitions at the root when the net
+  says "ahead" forces worse moves in paired play. And the three 1800 draws were not
+  thrown-away wins: Stockfish depth-16 on the final positions says two of them were
+  **mate against us** (we escaped with a perpetual) and the third was equal. So the
+  repetition rule had nothing to fix there, and the real finding is that an
+  1800-capped Stockfish reached mating attacks against us twice in 12 games. The
+  round-19 shuffle remains an eval problem (all winning moves score alike); next
+  attempt on the eval side: a mop-up/progress term when a piece or more up.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and

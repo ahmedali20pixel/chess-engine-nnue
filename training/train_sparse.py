@@ -39,9 +39,9 @@ _VALUE = {chess.PAWN: 100, chess.KNIGHT: 320, chess.BISHOP: 330, chess.ROOK: 500
 
 def encode_sparse(
     paths: list[Path], limit: int | None
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """indices (N x 32, uint16, padded with 768 = an all-zero row), dense (N x 2:
-    side-to-move, material/1000), targets (N,)."""
+    side-to-move, material/1000), targets (N,), results (N, white win prob or NaN)."""
     lines: list[str] = []
     for path in paths:
         with path.open() as f:
@@ -56,6 +56,7 @@ def encode_sparse(
     indices = np.full((n, MAX_PIECES), 768, dtype=np.int64)
     dense = np.zeros((n, 2), dtype=np.float32)
     targets = np.zeros(n, dtype=np.float32)
+    results = np.full(n, np.nan, dtype=np.float32)
     started = time.monotonic()
     i = 0
     skipped = 0
@@ -75,11 +76,13 @@ def encode_sparse(
         dense[i, 0] = 1.0 if board.turn == chess.WHITE else 0.0
         dense[i, 1] = material / MATERIAL_SCALE
         targets[i] = max(-CP_CLIP, min(CP_CLIP, float(record["cp"])))
+        if "result" in record:
+            results[i] = float(record["result"])
         i += 1
         if i % 250_000 == 0:
             print(f"encoded {i:,}/{n:,} ({time.monotonic() - started:.0f}s)", flush=True)
     print(f"skipped {skipped:,} invalid positions", flush=True)
-    return indices[:i], dense[:i], targets[:i]
+    return indices[:i], dense[:i], targets[:i], results[:i]
 
 
 class SparseEvalNet(nn.Module):
@@ -102,7 +105,7 @@ class SparseEvalNet(nn.Module):
 def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
     torch.set_num_threads(args.threads)
     torch.manual_seed(0)
-    indices, dense, targets = encode_sparse([Path(p) for p in args.inputs], args.limit)
+    indices, dense, targets, results = encode_sparse([Path(p) for p in args.inputs], args.limit)
     n = len(targets)
     rng = np.random.default_rng(0)
     order = rng.permutation(n)
@@ -110,18 +113,27 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
     vi, ti = order[:val], order[val:]
     xi_t, xd_t = torch.from_numpy(indices[ti]), torch.from_numpy(dense[ti])
     y_t = torch.from_numpy(targets[ti]).unsqueeze(1)
+    r_t = torch.from_numpy(results[ti]).unsqueeze(1)
     xi_v, xd_v = torch.from_numpy(indices[vi]), torch.from_numpy(dense[vi])
     y_v = torch.from_numpy(targets[vi]).unsqueeze(1)
+    r_v = torch.from_numpy(results[vi]).unsqueeze(1)
     print(f"{len(ti):,} train / {len(vi):,} val, hidden {args.hidden}, cap {args.cap}", flush=True)
     model = SparseEvalNet(args.hidden, args.cap, args.hidden2)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=1e-5)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
     mse = nn.MSELoss()
 
-    def loss_fn(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+    def loss_fn(
+        pred: torch.Tensor, target: torch.Tensor, result: torch.Tensor | None = None
+    ) -> torch.Tensor:
         if args.wdl_scale > 0:
             pred = torch.sigmoid(pred / args.wdl_scale)
             target = torch.sigmoid(target / args.wdl_scale)
+            if args.result_weight > 0 and result is not None:
+                # blend the oracle's win probability with the game's actual result
+                have = ~torch.isnan(result)
+                blended = (1 - args.result_weight) * target + args.result_weight * torch.nan_to_num(result)
+                target = torch.where(have, blended, target)
         value: torch.Tensor = mse(pred, target)
         return value
 
@@ -136,7 +148,7 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
         for start in range(0, len(ti), args.batch_size):
             idx = perm[start : start + args.batch_size]
             optimizer.zero_grad()
-            loss = loss_fn(model(xi_t[idx], xd_t[idx]), y_t[idx])
+            loss = loss_fn(model(xi_t[idx], xd_t[idx]), y_t[idx], r_t[idx])
             loss.backward()  # type: ignore[no-untyped-call]
             optimizer.step()
             total += loss.item() * len(idx)
@@ -201,6 +213,10 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) - 8))
     parser.add_argument("--tag", type=str, default="lab")
+    parser.add_argument(
+        "--result-weight", type=float, default=0.0,
+        help="with --wdl-scale: weight of the game result in the target (0 = oracle only)",
+    )
     parser.add_argument(
         "--wdl-scale", type=float, default=0.0,
         help="if > 0, train on win probability sigmoid(cp / scale) instead of centipawn MSE",
