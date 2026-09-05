@@ -1224,7 +1224,9 @@ numba (a fixed-size table), which is a different project than a port.
   (no illegal move, crash, flag or timeout) -- the Release role's crash check for the
   upload.
 - **Search retest: history-heuristic ordering** (flag `AICHESS_HISTORY`, default on
-  in the candidate) vs V9.2, 24 games at halved clock: +8 =8 -6 after 22, finishing.
+  in the candidate) vs V9.2, 24 games at halved clock: **+8 =9 -7 (52.1%)**.
+  Neutral-or-better -> folded (HISTORY default on), suite + release arena at the real
+  clock vs V9.2; frozen as V9.3 only if that is above even, not merely at it.
 - **King-relative inputs, proxy experiment** (`training/train_kb.py`): the 768
   piece-square rows duplicated per (white-king bucket, black-king bucket) pair, 4
   buckets per king (queenside/kingside half x home ranks/elsewhere), 12,288 rows
