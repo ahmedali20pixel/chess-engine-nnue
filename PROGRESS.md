@@ -1315,7 +1315,10 @@ numba (a fixed-size table), which is a different project than a port.
   V9.4 once it is frozen (a candidate must beat the current baseline, not its
   predecessor). WDL net folded as the V9.4
   candidate: suite + release arena at the real clock vs V9.3, auto-freeze if strictly
-  above even. The combined net then challenges V9.4.
+  above even. The combined net then challenges V9.4. Suite on the WDL tree: one
+  failure, `round16_rh7`, under load 15 (two arenas running); re-run alone at load 5
+  it passes 3/3 and plays ...Kd7 at 0.5x, 1x and 2x budget, so it is the same
+  load flake as before, not a regression; suite re-run at lower load for the gate.
 - **Bug found (Sep 5 evening)**: `forward_from_accumulator` hardcoded the 200cp cap,
   ignoring `network.CAP`, so any lab net trained with a different cap ran mis-scaled
   at runtime (the extended-net path already took the cap). The cap-400 arena was
