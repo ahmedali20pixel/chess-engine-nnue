@@ -1158,6 +1158,9 @@ numba (a fixed-size table), which is a different project than a port.
   path dependence; its own arena +9 =10 -5), contempt reverted from the live tree and
   kept as a V9.2 candidate to be re-tested on top of the TT tree. V9.1 goes through
   the release protocol (real clock, book, 24 games vs V9) before freezing.
+- **V9.1 release arena (real clock, book) vs V9: +8 =10 -6 (54.2%)**, no failed
+  terminations. ACCEPTED; frozen via freeze_v91.sh (see below). Contempt re-tested on
+  top of the TT tree (V9.2 candidate): shard 1 +3 =2 -1, shards 2-4 running.
 - **Sparring corpus (Sep 5 04:30)**: first >=150cp error (SF d18) in each lost
   Stockfish game -> `analysis/data/sparring_corpus.json`, replayed by
   `tests/test_sparring_corpus.py` at platform budget (clock estimated from the move
