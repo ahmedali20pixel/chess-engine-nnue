@@ -1159,7 +1159,10 @@ numba (a fixed-size table), which is a different project than a port.
   kept as a V9.2 candidate to be re-tested on top of the TT tree. V9.1 goes through
   the release protocol (real clock, book, 24 games vs V9) before freezing.
 - **V9.1 release arena (real clock, book) vs V9: +8 =10 -6 (54.2%)**, no failed
-  terminations. ACCEPTED; frozen via freeze_v91.sh (see below). Contempt re-tested on
+  terminations. ACCEPTED. **V9.1 FROZEN (Sep 5 05:36)**: `v91_baseline/` == live tree,
+  `submission_v91.zip` md5 **5c9d895b**; fresh-extraction validation: hashes match,
+  both colours vs greedy won, init 6.3 s (12.7 s at platform speed), worst reply/clock
+  0.50 at 800 ms. This is the upload; V9 (7c37994e) is the rollback slot. Contempt re-tested on
   top of the TT tree (V9.2 candidate): shard 1 +3 =2 -1, shards 2-4 running.
 - **Sparring corpus (Sep 5 04:30)**: first >=150cp error (SF d18) in each lost
   Stockfish game -> `analysis/data/sparring_corpus.json`, replayed by
