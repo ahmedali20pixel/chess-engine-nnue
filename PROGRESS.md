@@ -1362,8 +1362,11 @@ numba (a fixed-size table), which is a different project than a port.
   strictly above even). **Hard-example net vs V9.5: +6 =11 -7 (47.9%). REJECTED**;
   oversampling the net's own worst positions does not help.
 - **Stockfish placement of V9.5 (real clock, book)**: vs 2100 **+11 =1 -0 (95.8%)**
-  -- the best 2100 result of any version (V9.3 83%, V9.2 42%, V9 58%); 2400 set in
-  progress. Root repetition guard on
+  -- the best 2100 result of any version (V9.3 83%, V9.2 42%, V9 58%); vs 2400
+  **+7 =4 -1 (75%)** (V9.3 33%, V9.2 58%, V9 42%). Pooled over both levels **+18 =5
+  -1 (85%)** against V9.3's 58% and V9's 50%: the win-probability nets moved the
+  engine up a tier on the absolute scale, roughly 2400+ on Stockfish's UCI_Elo scale
+  at the real control. The one loss mined into the sparring corpus. Root repetition guard on
   the active net (100cp) vs V9.4: **+7 =11 -6 (52.1%)**, neutral-or-better; re-tested
   against V9.5. Opening-time candidate (1.6x share for moves <= 12) vs V9.4 at the
   REAL clock: +1 =9 -1 after 11, two more shards running.
