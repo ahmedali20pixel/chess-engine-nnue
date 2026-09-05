@@ -1304,7 +1304,12 @@ numba (a fixed-size table), which is a different project than a port.
   small heads; small forward change); (4) hard-example mining on the 100k own
   positions; (5) two-perspective accumulator (mover-relative features; a day of engine
   work); (6) depth-24 labels on the own positions (background compute). (1) and (2)
-  are training now on the d18b inputs, candidate arenas automatic.
+  are training now on the d18b inputs, candidate arenas automatic. Validation on the
+  shared split (all earlier nets ~202 MAE / 0.735 sign): **WDL loss 190.5 / 0.765**,
+  **cap 400: 181.2 / 0.750** -- the two largest validation moves of the whole eval
+  track. Arenas vs V9.3 running (both, 24 games each).
+- **Stockfish 2400 vs V9.3**: +1 =6 -5 (33%) against V9.2's 58% and V9's 42% on
+  different 12-game sets; 2100 set finishing. Pooled over levels once complete.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
