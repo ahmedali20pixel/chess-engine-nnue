@@ -1129,6 +1129,14 @@ numba (a fixed-size table), which is a different project than a port.
   greedy, init 5.8 s (11.6 s at platform speed), worst reply/clock 0.51 at 800 ms,
   tablebases present (72 files). This replaces `submission_v9pre.zip` as the upload;
   V8 (md5 991b8bc4) stays the rollback slot.
+- **V9.1 candidate 1, in-tree repetition detection** (search path + this game's root
+  keys scored as a draw; flag `AICHESS_REPETITION`): vs V9, 24 games at halved clock
+  with the book, **+7 =9 -8 (47.9%)**, still 9 threefolds. REJECTED as-is: seeing the
+  repetition is not the problem, both sides are content with 0. Next: the same
+  detection with contempt (repetition = -25cp for the root side) as a separate
+  candidate.
+- **Stockfish placement, interim (real clock, book)**: vs 2100 3-3 after 6 games; vs
+  2400 +2 =2 -3 after 7. V9 sits near 2100-2200 on Stockfish's UCI_Elo scale.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
