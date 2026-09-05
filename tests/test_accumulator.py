@@ -48,13 +48,18 @@ class AccumulatorMatchesScratch(unittest.TestCase):
             self.assertTrue(
                 np.array_equal(scratch, position.acc), f"accumulator drifted at {board.fen()}"
             )
-            self.assertEqual(
-                evaluate_position(position.state, position.acc),
-                evaluate_state(position.state),
+            # The accumulator itself must be exact (checked above); the evaluation
+            # through it may sit 1cp from the float64 reference once the forward pass
+            # runs in float32 (int() boundary), the tolerance the equivalence test uses.
+            self.assertLessEqual(
+                abs(evaluate_position(position.state, position.acc) - evaluate_state(position.state)),
+                1,
                 board.fen(),
             )
-            self.assertEqual(
-                evaluate_position(position.state, position.acc), evaluate_board(board), board.fen()
+            self.assertLessEqual(
+                abs(evaluate_position(position.state, position.acc) - evaluate_board(board)),
+                1,
+                board.fen(),
             )
             checked += 1
         self.assertGreater(checked, 5000)
