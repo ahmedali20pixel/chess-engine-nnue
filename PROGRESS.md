@@ -1191,7 +1191,15 @@ numba (a fixed-size table), which is a different project than a port.
   (real clock, book, 24 games vs V9.1) running; the second net (`sparse256_own2`,
   24,802 own positions) is arena'd against the pilot next. Self-play generation
   stopped at 499 games to free cores.
-- **Next (V9.2 track)**: (1) log-based LMR (reduction grows with move index and depth)
+- **V9.2 release arena (real clock, book) vs V9.1: +9 =11 -4 (60%)**, no failed
+  terminations. ACCEPTED. **V9.2 FROZEN (Sep 5 07:12)**: `v92_baseline/` == live tree,
+  `submission_v92.zip` md5 **cae49af8** (108 files: the lab net ships as
+  `weights/eval_lab_weights.npz`, md5 68f548e8). Fresh-extraction validation: hashes
+  match, both colours vs greedy won, init 6.2 s (12.4 s at platform speed), worst
+  reply/clock 0.51. This is the upload; V9.1 (5c9d895b) is the rollback slot.
+- **Next (V9.3 track)**: nets trained on more own-game positions (`own2` 24.8k vs the
+  pilot; `own3` 35.8k vs V9.2), then Stockfish placement of V9.2.
+- **Earlier V9.2 notes**: (1) log-based LMR (reduction grows with move index and depth)
   to buy the depth misses in the sparring corpus; (2) own-game position generation
   (V9.1 self-play from GM openings at a fast clock, SF-labelled) for the eval retrain
   the user asked for -- the previous clean net lost its arena, so the next net trains
