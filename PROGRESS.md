@@ -1449,7 +1449,14 @@ numba (a fixed-size table), which is a different project than a port.
   nets and the base net run exactly as before. Launcher: layout check (accumulator vs
   dense on mirrored features, 600 positions), depth-8 bench, arena vs V9.5.
 - **Outcome-aware net (`sparse256_res`, result weight 0.3 on the WDL target)**: val
-  195.9 / 0.755; arena vs V9.5 running.
+  195.9 / 0.755; arena vs V9.5 +5 =12 -2 after 19.
+- **Mop-up term vs V9.5: +7 =9 -8 (47.9%). REJECTED.** Nine of 24 draws by threefold
+  either way, and the term does not change the round-19 h4 choice. V9.5 vs
+  Stockfish-1500 (draw-count reference): 6/6 wins so far, no draws -- draws against
+  weaker opponents are already rare for V9.5; the round-19 draw came from the older
+  net.
+- **Perspective net trained** (`sparse256_persp`, val 194.7 / 0.761, level with the
+  V9.5 recipe's 191.6 / 0.761); launcher running the layout check, bench and arena.
 - **Speed: lazy SEE in capture ordering** (skip the swap-off when the victim is worth
   at least the attacker): depth-8 benchmark on the corpus positions 4.85M nodes /
   20.8 s vs V9.5's 4.67M / 18.8 s. No gain, slightly worse ordering. REJECTED. The
