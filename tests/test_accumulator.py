@@ -51,11 +51,8 @@ class AccumulatorMatchesScratch(unittest.TestCase):
             # The accumulator itself must be exact (checked above); the evaluation
             # through it may sit 1cp from the float64 reference once the forward pass
             # runs in float32 (int() boundary), the tolerance the equivalence test uses.
-            self.assertLessEqual(
-                abs(evaluate_position(position.state, position.acc) - evaluate_state(position.state)),
-                1,
-                board.fen(),
-            )
+            through_acc = evaluate_position(position.state, position.acc)
+            self.assertLessEqual(abs(through_acc - evaluate_state(position.state)), 1, board.fen())
             self.assertLessEqual(
                 abs(evaluate_position(position.state, position.acc) - evaluate_board(board)),
                 1,
