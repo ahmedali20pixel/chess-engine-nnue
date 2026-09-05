@@ -1150,6 +1150,14 @@ numba (a fixed-size table), which is a different project than a port.
   changes: detection/contempt in the node entry, table size a constant); the combined
   tree gets its own arena vs V9 before the V9.1 freeze. Full suite (41 tests) green;
   ruff/mypy clean; peak RSS after two 60 s-clock searches **407 MB** of the 2 GB.
+- **Combined tree (contempt + TT 2^22) vs V9: +6 =8 -10 (41.7%). REJECTED.** Each
+  part won its own arena (56%, 58%) and together they lose; the three results are
+  ~1.5 SE apart each, so noise is possible, but there is also a mechanism: repetition
+  scores are path-dependent, and a 4x larger table keeps such entries alive 4x longer.
+  Decision (mission first): V9.1 = V9 + TT 2^22 only (the simpler change with no
+  path dependence; its own arena +9 =10 -5), contempt reverted from the live tree and
+  kept as a V9.2 candidate to be re-tested on top of the TT tree. V9.1 goes through
+  the release protocol (real clock, book, 24 games vs V9) before freezing.
 - **Sparring corpus (Sep 5 04:30)**: first >=150cp error (SF d18) in each lost
   Stockfish game -> `analysis/data/sparring_corpus.json`, replayed by
   `tests/test_sparring_corpus.py` at platform budget (clock estimated from the move
