@@ -1429,6 +1429,21 @@ numba (a fixed-size table), which is a different project than a port.
   1800-capped Stockfish reached mating attacks against us twice in 12 games. The
   round-19 shuffle remains an eval problem (all winning moves score alike); next
   attempt on the eval side: a mop-up/progress term when a piece or more up.
+- **Conversion track (user priority: draws into wins).** Acceptance for conversion
+  candidates is two-sided from here: paired arena vs the baseline at or above even,
+  AND fewer draws than the baseline in a 12-game real-clock gauntlet vs Stockfish
+  capped at 1500 (V9.5's own draw count there is being measured as the reference).
+  Candidates: `cand_mopup` (edge-driving + king-proximity term when a piece up, at
+  most ~70cp; arena vs V9.5 running; on the round-19 positions it plays Re6 and Rd5
+  like V9.5 and still h4 on the third) and `cand_convert` (mop-up + 12cp per rank for
+  the winning side's passed pawns + root nudge against quiet non-pawn moves when
+  ahead and the halfmove clock is running).
+- **Speed: lazy SEE in capture ordering** (skip the swap-off when the victim is worth
+  at least the attacker): depth-8 benchmark on the corpus positions 4.85M nodes /
+  20.8 s vs V9.5's 4.67M / 18.8 s. No gain, slightly worse ordering. REJECTED. The
+  benchmark harness (`bench_bb.py`, run inside a tree) is the tool for the next
+  speed attempts; V9.5 reference: **4,674,581 nodes to depth 8 in 18.8 s (249k nps)**
+  under load.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
