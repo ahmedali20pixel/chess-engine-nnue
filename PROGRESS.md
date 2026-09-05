@@ -1456,7 +1456,12 @@ numba (a fixed-size table), which is a different project than a port.
   weaker opponents are already rare for V9.5; the round-19 draw came from the older
   net.
 - **Perspective net trained** (`sparse256_persp`, val 194.7 / 0.761, level with the
-  V9.5 recipe's 191.6 / 0.761); launcher running the layout check, bench and arena.
+  V9.5 recipe's 191.6 / 0.761). Layout check passed (accumulator forward == dense
+  forward on mirrored features, drift 0.0 over 600 positions). Depth-8 bench 4.98M
+  nodes / 22.6 s vs 4.67M / 18.8 s: the second view costs ~10-15% speed as expected.
+  First arena was VOID (the launcher's working directory made the opponent path
+  unresolvable, so the baseline "crashed" 24 times -- a harness-usage error, not an
+  engine crash); relaunched from the repo root.
 - **Speed: lazy SEE in capture ordering** (skip the swap-off when the victim is worth
   at least the attacker): depth-8 benchmark on the corpus positions 4.85M nodes /
   20.8 s vs V9.5's 4.67M / 18.8 s. No gain, slightly worse ordering. REJECTED. The

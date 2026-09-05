@@ -56,13 +56,15 @@ def describe(board: chess.Board) -> str:
                 pieces.append(f"{count} {_NAME[piece_type]}{'s' if count > 1 else ''}")
         king = board.king(colour)
         king_text = chess.square_name(king) if king is not None else "missing"
-        parts.append(f"{label}: king {king_text}, {', '.join(pieces) or 'no other pieces'} ({total} points).")
+        listed = ", ".join(pieces) or "no other pieces"
+        parts.append(f"{label}: king {king_text}, {listed} ({total} points).")
     placements = []
     for piece_type in (chess.QUEEN, chess.ROOK):
         for colour, label in ((chess.WHITE, "White"), (chess.BLACK, "Black")):
             squares = [chess.square_name(s) for s in board.pieces(piece_type, colour)]
             if squares:
-                placements.append(f"{label} {_NAME[piece_type]}{'s' if len(squares) > 1 else ''} on {', '.join(squares)}")
+                plural = "s" if len(squares) > 1 else ""
+                placements.append(f"{label} {_NAME[piece_type]}{plural} on {', '.join(squares)}")
     if placements:
         parts.append("; ".join(placements) + ".")
     castling = []
@@ -72,7 +74,9 @@ def describe(board: chess.Board) -> str:
             rights.append("kingside")
         if board.has_queenside_castling_rights(colour):
             rights.append("queenside")
-        castling.append(f"{label} may castle {' and '.join(rights)}" if rights else f"{label} cannot castle")
+        castling.append(
+            f"{label} may castle {' and '.join(rights)}" if rights else f"{label} cannot castle"
+        )
     parts.append("; ".join(castling) + ".")
     if board.ep_square is not None:
         parts.append(f"En passant possible on {chess.square_name(board.ep_square)}.")
@@ -112,8 +116,12 @@ class Solver:
         """Does a fresh board read agree with the tracked game (pieces, side to move,
         castling and en passant)?"""
         seen = chess.Board(fen)
-        return seen.board_fen() == self.board.board_fen() and seen.turn == self.board.turn and \
-            seen.castling_rights == self.board.castling_rights and seen.ep_square == self.board.ep_square
+        return (
+            seen.board_fen() == self.board.board_fen()
+            and seen.turn == self.board.turn
+            and seen.castling_rights == self.board.castling_rights
+            and seen.ep_square == self.board.ep_square
+        )
 
     def fen(self) -> str:
         return self.board.fen()
