@@ -1314,7 +1314,16 @@ numba (a fixed-size table), which is a different project than a port.
   therefore invalid and was stopped. Fixed: the cap is a parameter, passed from
   `network.CAP` (eval), and from the `cap` argument already threaded through the
   compiled search and quiescence. Base net unchanged (cap 200). The lab-network
-  layout test (`cap * tanh`) would have caught this at fold time.
+  layout test (`cap * tanh`) would have caught this at fold time. Full suite on the
+  fixed tree: green except `round16_rh7`, which failed once inside the full suite
+  under load 15+ (two arenas and a training run) and passes alone at load 10: a
+  depth-boundary case, so it stays as a plain assertion and is read as a warning to
+  run the suite on a quiet machine before a freeze.
+- **Opening-time candidate** (`cand_opentime`: 1.6x the per-move share for the first
+  12 moves, since five of V9.3's seven sparring first errors fall at moves 8-12 and
+  3x budget fixes most of them): at 116 s the move-7 budget goes 3.8 s -> 5.9 s, and
+  on the round-16 start position it plays 13...h6 (the move V9.3 misses at platform
+  budget). Real-clock arena vs V9.3 queued behind the net arenas.
 - **Stockfish placement of V9.3 (real clock, book, 12 games per level)**: vs 2100
   **+10 =0 -2 (83.3%)**, vs 2400 **+1 =6 -5 (33.3%)**; pooled **+11 =6 -7 (58%)**
   against V9.2's 50% and V9's 50% on their own sets. Best 2100 result of any version;
