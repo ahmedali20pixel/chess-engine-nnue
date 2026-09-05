@@ -1146,7 +1146,7 @@ numba (a fixed-size table), which is a different project than a port.
 - **Sparring corpus (Sep 5 04:30)**: first >=150cp error (SF d18) in each lost
   Stockfish game -> `analysis/data/sparring_corpus.json`, replayed by
   `tests/test_sparring_corpus.py` at platform budget (clock estimated from the move
-  number, the harness PGNs carry none). First six losses: V9 repeats **5 of 6** at
+  number, the harness PGNs carry none). All 11 losses mined: V9 repeats **7 of 11** at
   platform budget (KNOWN_OPEN in the test). Three of the six errors come at ply 6-8,
   i.e. the first or second move after the GM opening book -- the engine's own opening
   play is a weakness the platform's curated starts will expose. Depth-vs-eval split:

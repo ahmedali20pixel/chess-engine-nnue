@@ -19,14 +19,16 @@ from tests.engine_under_test import Searcher, scale_budget
 
 CORPUS = Path(__file__).resolve().parent.parent / "analysis" / "data" / "sparring_corpus.json"
 PLATFORM_SLOWDOWN = 0.5
-# V9 at platform budget repeats these five of the first six (Sep 5 2026); 2100_001 it
+# V9 at platform budget repeats seven of the eleven (Sep 5 2026); the other four it
 # already avoids. Each is a target: unlist a case when a build stops repeating it.
 KNOWN_OPEN: set[str] = {
     "gauntlet_pgn_2100_000",
     "gauntlet_pgn_2100_002",
+    "gauntlet_pgn_2100_009",
     "gauntlet_pgn_2400_000",
     "gauntlet_pgn_2400_002",
     "gauntlet_pgn_2400_005",
+    "gauntlet_pgn_2400_009",
 }
 
 
