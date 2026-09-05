@@ -1222,7 +1222,12 @@ numba (a fixed-size table), which is a different project than a port.
 - **Robustness soak of V9.2 (frozen baseline)**: 20 games vs greedy at 10 s + 0.1 s
   and 20 vs random at 5 s + 0.05 s: **40/40 won by checkmate, no failed terminations**
   (no illegal move, crash, flag or timeout) -- the Release role's crash check for the
-  upload.
+  upload. Real-clock long-game soak (4 games vs random at 120 s + 0.5 s, GM
+  openings): 4/4 by checkmate, no flag.
+- **Label quality**: the 35,771 V9.1 own positions relabelled at SF depth 18
+  (`data/own_games_v91_d18.jsonl`, ~2.5 h on 4 workers); `sparse256_own_d18` trains on
+  them (same recipe as the rejected own3, only the labels differ) and its candidate
+  arena vs V9.2 launches automatically.
 - **Search retest: history-heuristic ordering** (flag `AICHESS_HISTORY`, default on
   in the candidate) vs V9.2, 24 games at halved clock: **+8 =9 -7 (52.1%)**.
   Neutral-or-better -> folded (HISTORY default on), suite + release arena at the real
