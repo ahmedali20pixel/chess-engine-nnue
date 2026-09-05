@@ -1357,6 +1357,10 @@ numba (a fixed-size table), which is a different project than a port.
   V9.5 net's error vs the depth-18 labels on all 76,850 own positions has MAE 148cp;
   the hardest 30% (>= 164cp, 23,079 positions, `data/own_games_hard.jsonl`) are
   oversampled 3x on top of the V9.5 recipe (scale 700).
+- **WDL scale 1000 net vs V9.5: +7 =12 -5 (54.2%)**, neutral-or-better -> folded as
+  the V9.6 candidate (suite + real-clock release arena vs V9.5, auto-freeze only if
+  strictly above even). **Hard-example net vs V9.5: +6 =11 -7 (47.9%). REJECTED**;
+  oversampling the net's own worst positions does not help.
 - **Stockfish placement of V9.5 (real clock, book)**: vs 2100 **+11 =1 -0 (95.8%)**
   -- the best 2100 result of any version (V9.3 83%, V9.2 42%, V9 58%); 2400 set in
   progress. Root repetition guard on
