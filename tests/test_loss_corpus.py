@@ -21,7 +21,7 @@ import chess
 from tests.engine_under_test import Searcher, open_on_python_chess, scale_budget
 
 CORPUS = Path(__file__).resolve().parent.parent / "analysis" / "data" / "loss_corpus.json"
-PLATFORM_SLOWDOWN = 0.5  # fraction of local budget that approximates live depth
+PLATFORM_SLOWDOWN = 0.4  # live logs (rounds 17-20): 100-150k nps vs ~320k local, so 0.4 not 0.5
 
 # The move actually played live (must not be repeated) and, where known, the moves
 # the oracle or a deeper local search accepts. Anything not in the forbidden set is
@@ -109,15 +109,15 @@ class LiveLossCorpus(unittest.TestCase):
         appears only at 3x the budget (Ng5 + Qd6 is one ply beyond reach)."""
         self._check("round16_ba7")
 
-    @open_on_python_chess
+    @unittest.expectedFailure
     def test_round16_rh7(self) -> None:
-        """26...Rh7?? with the king stuck on e8; the depth-18 net plays ...Kd7."""
+        """KNOWN OPEN at the honest platform factor (0.4x): passed at 0.5x with the
+        depth-18 net (...Kd7), repeats 26...Rh7 at 0.4x. A depth-boundary case."""
         self._check("round16_rh7")
 
-    @open_on_python_chess
+    @unittest.expectedFailure
     def test_round16_na4(self) -> None:
-        """27...Na4?? -- V9.3 plays ...Ne4 instead (not the oracle's ...Kd7, but not
-        the blunder)."""
+        """KNOWN OPEN at 0.4x (passed at 0.5x with ...Ne4). Same boundary as rh7."""
         self._check("round16_na4")
 
     def test_round10_g5(self) -> None:

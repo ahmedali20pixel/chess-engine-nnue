@@ -1393,6 +1393,18 @@ numba (a fixed-size table), which is a different project than a port.
   of them at platform budget -> 16 known open. Five of the seven first errors fall at
   ply 16-23, i.e. moves 8-12, right after the 8-ply GM book: the opening phase is
   where a 2400-level opponent punishes us first.
+- **Rounds 17-20 (live, V9.2/V9.3-era build: lab net cap 200): won, won, drew, won**
+  (white, black, white, white). Platform facts from the match logs: init budget is
+  **90 s** and we use 24-29 s (the JIT warm-up search alone takes 13-16 s there);
+  platform speed **100-150k nps** vs ~320k here, i.e. **~2.5x slower**, so the
+  corpus replays now use 0.4x of the local budget instead of 0.5x; clock use as
+  designed (3.5-4.6 s early, 2.4-2.9 s average, reserve intact). **Round 19 draw**:
+  after winning a6, d5, b6, b7 and e6 by move 43 the engine shuffled its king
+  (Ke2/Kd3/Ke3/Kd4/Kd2/Kc3) at depth 12-14 into a threefold from move 45. The root
+  guard only penalises repeating the same move from the same position by 50cp, so
+  cycling through different squares still repeats. Fix in progress: penalise any
+  root move whose resulting position has already occurred in the game (150cp for a
+  second occurrence, prohibitive for a third) whenever the engine is ahead.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and

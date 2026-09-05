@@ -18,7 +18,7 @@ import chess
 from tests.engine_under_test import Searcher, scale_budget
 
 CORPUS = Path(__file__).resolve().parent.parent / "analysis" / "data" / "sparring_corpus.json"
-PLATFORM_SLOWDOWN = 0.5
+PLATFORM_SLOWDOWN = 0.4  # live logs (rounds 17-20): platform is ~2.5x slower than this machine
 # V9 at platform budget repeats seven of the eleven (Sep 5 2026); the other four it
 # already avoids. Each is a target: unlist a case when a build stops repeating it.
 KNOWN_OPEN: set[str] = {
