@@ -1209,8 +1209,9 @@ numba (a fixed-size table), which is a different project than a port.
   variant is tried on it; judged by arena as always.
 - **512-hidden net on the own-game data (`sparse512_own3`) vs V9.2: +5 =12 -7 (45.8%).
   REJECTED** (and it costs ~25% nodes/s). The 256 architecture stays. Next data
-  round: V9.2 self-play (295+ games so far) labelled at depth 14 into
-  `data/own_games_v92.jsonl`; one retrain on Lichess + all own positions, arena vs V9.2.
+  round: V9.2 self-play (295 games) -> **20,118** positions labelled at depth 14
+  (`data/own_games_v92.jsonl`); retrain `sparse256_own4` on Lichess + GM + V9.1
+  positions x3 + V9.2 positions x5, candidate arena vs V9.2 launches automatically.
 - **Stockfish placement of V9.2 (real clock, book, 12 games per level)**: vs 2100
   **+3 =4 -5 (41.7%)**, vs 2400 **+6 =2 -4 (58.3%)**; pooled over both levels +9 =6 -9
   (50%) against V9's +11 =2 -11 (50%). Placement unchanged within noise, about
