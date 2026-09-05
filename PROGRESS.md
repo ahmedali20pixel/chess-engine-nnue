@@ -1404,7 +1404,15 @@ numba (a fixed-size table), which is a different project than a port.
   guard only penalises repeating the same move from the same position by 50cp, so
   cycling through different squares still repeats. Fix in progress: penalise any
   root move whose resulting position has already occurred in the game (150cp for a
-  second occurrence, prohibitive for a third) whenever the engine is ahead.
+  second occurrence, prohibitive for a third) whenever the engine is ahead. Oracle
+  scan of round 19 (white): first error 32.Rxa6 (-294cp, still +143), then from move
+  48 the position was +9 to mate-in-N and the engine played 48.g5+ (-5331cp vs
+  Re6), 53.h4 (-2638), 57.Ke3 (-1528) -- it was not just repeating, it could not
+  find the win with a rook and bishop up. Two mechanisms: the eval is
+  material-dominated (cap 200 x 0.6) so all winning moves look the same, and the
+  root guard let it cycle. Candidate `cand_norep` (V9.5 + the new root guard on the
+  active net at 150cp) built; arena vs V9.5 and a gauntlet vs Stockfish-1800 to
+  count draws. The three round-19 positions are in the live corpus (`round19_*`).
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and

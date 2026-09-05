@@ -45,6 +45,12 @@ FORBIDDEN = {
     "round16_ba7": {"c5a7"},
     "round16_rh7": {"h8h7"},
     "round16_na4": {"c5a4"},
+    # Round 19 (V9.2/V9.3-era as white, drawn by repetition from a won position):
+    # 32.Rxa6 let most of the advantage go; 48.g5+ and 53.h4 shuffled with mate-in-N
+    # on the board (Re6 / Ke4). Conversion, not tactics.
+    "round19_rxa6": {"a5a6"},
+    "round19_g5": {"g4g5"},
+    "round19_h4": {"h3h4"},
 }
 # Live mistakes the python-chess engine still repeats at platform budget (the move only
 # changes at depth 5+) are marked with open_on_python_chess: the bitboard port reaches
@@ -119,6 +125,18 @@ class LiveLossCorpus(unittest.TestCase):
     def test_round16_na4(self) -> None:
         """KNOWN OPEN at 0.4x (passed at 0.5x with ...Ne4). Same boundary as rh7."""
         self._check("round16_na4")
+
+    def test_round19_rxa6(self) -> None:
+        """32.Rxa6 gave back most of a +4 advantage; Rd5 keeps it."""
+        self._check("round19_rxa6")
+
+    def test_round19_g5(self) -> None:
+        """48.g5+ with Re6 mating; the conversion miss that led to the repetition."""
+        self._check("round19_g5")
+
+    def test_round19_h4(self) -> None:
+        """53.h4 shuffling with Ke4 winning outright."""
+        self._check("round19_h4")
 
     def test_round10_g5(self) -> None:
         self._check("round10_stocked")
