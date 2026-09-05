@@ -1420,7 +1420,7 @@ numba (a fixed-size table), which is a different project than a port.
   root guard let it cycle. Candidate `cand_norep` (V9.5 + the new root guard on the
   active net at 150cp) built; arena vs V9.5 and a gauntlet vs Stockfish-1800 to
   count draws. The three round-19 positions are in the live corpus (`round19_*`).
-  **Result: vs V9.5 +5 =7 -10 after 22 (39%), REJECTED; vs Stockfish-1800 +9 =3 -0
+  **Result: vs V9.5 +6 =8 -10 (41.7%), REJECTED; vs Stockfish-1800 +9 =3 -0
   with three draws by threefold.** Forbidding repetitions at the root when the net
   says "ahead" forces worse moves in paired play. And the three 1800 draws were not
   thrown-away wins: Stockfish depth-16 on the final positions says two of them were

@@ -116,7 +116,6 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
     r_t = torch.from_numpy(results[ti]).unsqueeze(1)
     xi_v, xd_v = torch.from_numpy(indices[vi]), torch.from_numpy(dense[vi])
     y_v = torch.from_numpy(targets[vi]).unsqueeze(1)
-    r_v = torch.from_numpy(results[vi]).unsqueeze(1)
     print(f"{len(ti):,} train / {len(vi):,} val, hidden {args.hidden}, cap {args.cap}", flush=True)
     model = SparseEvalNet(args.hidden, args.cap, args.hidden2)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=1e-5)
