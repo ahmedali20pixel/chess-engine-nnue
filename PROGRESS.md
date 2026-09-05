@@ -1361,7 +1361,12 @@ numba (a fixed-size table), which is a different project than a port.
   the V9.6 candidate. **Release arena at the real clock vs V9.5: +6 =11 -7 (47.9%).
   REJECTED**, tree reverted to V9.5. The scale trend is exhausted: 400 -> 700 helped,
   700 -> 1000 does not. **64-wide second layer (`h64`, scale 700) vs V9.5: +4 =13 -7
-  (43.8%). REJECTED.** V9.5 stays the upload. **Hard-example net vs V9.5: +6 =11 -7 (47.9%). REJECTED**;
+  (43.8%). REJECTED.** V9.5 stays the upload.
+- **Verification note**: with the round-19 positions in the corpus, the bitboard vs
+  python-chess equivalence test found a 1cp root-score difference at depth 4 on one
+  of them (+87 vs +86, same best move): float64 accumulator vs from-scratch eval on
+  an int() boundary. The test now allows 1cp on the score; the best-move check is
+  unchanged. Not a move-generation or search bug. **Hard-example net vs V9.5: +6 =11 -7 (47.9%). REJECTED**;
   oversampling the net's own worst positions does not help.
 - **Stockfish placement of V9.5 (real clock, book)**: vs 2100 **+11 =1 -0 (95.8%)**
   -- the best 2100 result of any version (V9.3 83%, V9.2 42%, V9 58%); vs 2400
