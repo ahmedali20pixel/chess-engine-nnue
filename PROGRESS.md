@@ -1352,8 +1352,11 @@ numba (a fixed-size table), which is a different project than a port.
   active net at 100cp changes nothing measurable). **Opening-time candidate vs V9.4
   at the real clock: +4 =15 -5 (47.9%)**, REJECTED: more time on moves 1-12 does not
   pay for itself later in the game. Clock policy stays as V9's.
-- **Next eval lever**: the WDL scale trend (400 -> 700 improved the arena) continues
-  with scale 1000; hard-example mining after that. Root repetition guard on
+- **Next eval levers, both training now with automatic arenas vs V9.5**: (a) WDL
+  scale 1000 (the 400 -> 700 step improved the arena); (b) hard-example mining: the
+  V9.5 net's error vs the depth-18 labels on all 76,850 own positions has MAE 148cp;
+  the hardest 30% (>= 164cp, 23,079 positions, `data/own_games_hard.jsonl`) are
+  oversampled 3x on top of the V9.5 recipe (scale 700). Root repetition guard on
   the active net (100cp) vs V9.4: **+7 =11 -6 (52.1%)**, neutral-or-better; re-tested
   against V9.5. Opening-time candidate (1.6x share for moves <= 12) vs V9.4 at the
   REAL clock: +1 =9 -1 after 11, two more shards running.
