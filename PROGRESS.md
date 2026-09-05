@@ -1234,9 +1234,11 @@ numba (a fixed-size table), which is a different project than a port.
   == live tree, `submission_v93.zip` md5 **30c114a9** (lab net md5 verified in the
   extraction). Fresh-extraction validation: hashes match, both colours vs greedy won,
   init 7.4 s (14.8 s at platform speed), worst reply/clock 0.51. **This is the
-  upload; V9.2 (cae49af8) is the rollback slot.** Soak and Stockfish placement of
-  V9.3 running; the V9.2 self-play positions are being relabelled at depth 18 for
-  the next net.
+  upload; V9.2 (cae49af8) is the rollback slot.** V9.3 soak: 20/20 vs greedy (fast)
+  and 4/4 vs random (real clock) by checkmate, no failed terminations. Stockfish
+  placement running. The 41,079 V9.2 self-play positions relabelled at depth 18;
+  `sparse256_d18b` (Lichess + V9.1-d18 x3 + V9.2-d18 x5) training, arena vs V9.3
+  automatic.
 - **Stockfish 1800 vs V9.2 (real clock, book)**: +8 =3 -1 (79.2%); V9 scored 95.8% on
   its (different) 12 games. Same tier, noisy; not a regression signal on its own.
 - **Search retest: history-heuristic ordering** (flag `AICHESS_HISTORY`, default on
@@ -1285,6 +1287,14 @@ numba (a fixed-size table), which is a different project than a port.
   misses: 2100_002 finds the oracle's d4d5; 2400_000 and 2400_005 leave the error but
   not for the oracle move) and 2 do not move at all (eval misses: 2100_000 Ng6,
   2400_002 Qd4). Search selectivity buys the first group; only eval buys the second.
+- **Round 16 (live, V9-family as black, lost)**: clock signature matches V9's budget
+  (3.8 s at 116 s). Oracle scan of every black move: **13...Ba7?? (-203cp; ...h6 was
+  forced to kick Ng5 before Qd6)**, then from move 23 to 28 the best move was ...Kd7
+  on every single move and the engine never moved its king: **26...Rh7?? (-203)**
+  and **27...Na4?? (-232)** decided it. Replay on V9.3 at platform budget: Rh7 ->
+  plays Kd7 (fixed by the depth-18 net), Na4 -> plays Ne4 (not the blunder), Ba7 ->
+  still Ba7 at 0.5x and 1x, ...h6 only at 3x (a depth miss in a tactical spot; open).
+  All three added to the live corpus (`round16_*`); Ba7 marked known-open.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and

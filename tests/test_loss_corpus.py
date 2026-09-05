@@ -39,6 +39,12 @@ FORBIDDEN = {
     "round11_idk": {"b8d7"},  # 13...Nd7 walks into Bc2/Qd3 pressure; the draw's root
     "round12_crimson": {"e7f8"},  # 28...Bf8 passive; R6b7 (a win anyway)
     "round13_clanfinn": {"f3h2"},  # 12.Nh2?? drops h5 and the initiative; Nxd4 (depth 6)
+    # Round 16 (V9 as black, loss): 13...Ba7?? instead of ...h6 (Ng5 must be kicked
+    # before Qd6); then six moves where the king had to leave the centre (...Kd7) and
+    # never did: 26...Rh7?? and 27...Na4?? are the two that cost >= 200cp.
+    "round16_ba7": {"c5a7"},
+    "round16_rh7": {"h8h7"},
+    "round16_na4": {"c5a4"},
 }
 # Live mistakes the python-chess engine still repeats at platform budget (the move only
 # changes at depth 5+) are marked with open_on_python_chess: the bitboard port reaches
@@ -96,6 +102,23 @@ class LiveLossCorpus(unittest.TestCase):
         """Was KNOWN OPEN until the compiled search with LMR and futility reached the
         depth where 12.Rh4 loses to the alternative (V9, Sep 5 2026)."""
         self._check("round9_columbia")
+
+    @unittest.expectedFailure
+    def test_round16_ba7(self) -> None:
+        """KNOWN OPEN: 13...Ba7?? is still chosen at platform budget by V9.3; ...h6
+        appears only at 3x the budget (Ng5 + Qd6 is one ply beyond reach)."""
+        self._check("round16_ba7")
+
+    @open_on_python_chess
+    def test_round16_rh7(self) -> None:
+        """26...Rh7?? with the king stuck on e8; the depth-18 net plays ...Kd7."""
+        self._check("round16_rh7")
+
+    @open_on_python_chess
+    def test_round16_na4(self) -> None:
+        """27...Na4?? -- V9.3 plays ...Ne4 instead (not the oracle's ...Kd7, but not
+        the blunder)."""
+        self._check("round16_na4")
 
     def test_round10_g5(self) -> None:
         self._check("round10_stocked")
