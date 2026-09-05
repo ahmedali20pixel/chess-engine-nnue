@@ -1463,7 +1463,14 @@ numba (a fixed-size table), which is a different project than a port.
   nodes / 22.6 s vs 4.67M / 18.8 s: the second view costs ~10-15% speed as expected.
   First arena was VOID (the launcher's working directory made the opponent path
   unresolvable, so the baseline "crashed" 24 times -- a harness-usage error, not an
-  engine crash); relaunched from the repo root.
+  engine crash); relaunched from the repo root: +4 =3 -2 after 9 (slow under machine
+  load, ~20 min per game per shard).
+- **Conversion track, closed by measurement**: V9.5 vs Stockfish-1500 at the real
+  clock **+12 =0 -0**, and 20/20 vs greedy: against weaker opposition V9.5 already
+  converts; the round-19 draw came from the older net. The mop-up term lost its
+  paired arena and the extra progress terms have no draw-count to improve at this
+  level, so `cand_convert` is shelved. Residual draws are in paired play between
+  near-equal nets and against Stockfish-2400, which is not a conversion problem.
 - **Speed: lazy SEE in capture ordering** (skip the swap-off when the victim is worth
   at least the attacker): depth-8 benchmark on the corpus positions 4.85M nodes /
   20.8 s vs V9.5's 4.67M / 18.8 s. No gain, slightly worse ordering. REJECTED. The
