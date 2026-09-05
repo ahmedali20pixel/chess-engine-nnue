@@ -1336,8 +1336,12 @@ numba (a fixed-size table), which is a different project than a port.
   net (paired arenas show 10-15 threefolds per 24 games between near-equal nets).
 - **Re-tests against V9.4**: combined WDL+cap400 net **+4 =15 -5 (47.9%)**, cap-400 net
   **+5 =8 -9 after 22** -- both REJECTED against the new baseline (they beat V9.3, not
-  V9.4). WDL scale 700 net (val 191.6 / 0.761, slightly worse than scale 400's 190.5 /
-  0.765) in its arena vs V9.4.
+  V9.4). **WDL scale 700 net vs V9.4: +10 =10 -4 (62.5%). ACCEPTED** (val 191.6 /
+  0.761 was slightly worse than scale 400's, and it wins the arena anyway: validation
+  numbers rank nets poorly, arenas decide). Folded as the V9.5 candidate: suite +
+  real-clock release arena vs V9.4, auto-freeze if strictly above even. Root
+  repetition guard on the active net (100cp) vs V9.4: +7 =10 -6 after 23; re-tested
+  against V9.5 if that freezes.
 - **Bug found (Sep 5 evening)**: `forward_from_accumulator` hardcoded the 200cp cap,
   ignoring `network.CAP`, so any lab net trained with a different cap ran mis-scaled
   at runtime (the extended-net path already took the cap). The cap-400 arena was
