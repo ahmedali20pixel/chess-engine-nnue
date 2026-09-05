@@ -1211,7 +1211,10 @@ numba (a fixed-size table), which is a different project than a port.
   REJECTED** (and it costs ~25% nodes/s). The 256 architecture stays. Next data
   round: V9.2 self-play (295 games) -> **20,118** positions labelled at depth 14
   (`data/own_games_v92.jsonl`); retrain `sparse256_own4` on Lichess + GM + V9.1
-  positions x3 + V9.2 positions x5, candidate arena vs V9.2 launches automatically.
+  positions x3 + V9.2 positions x5. Arena vs V9.2 at halved clock: **+5 =15 -4
+  (52.1%)**, 15 draws. Neutral-or-better -> folded, suite + release arena at the real
+  clock vs V9.2 (the own3 net passed this same bar and then lost at the real clock, so
+  this is the deciding test, and the last of the "more of the same data" line).
 - **Stockfish placement of V9.2 (real clock, book, 12 games per level)**: vs 2100
   **+3 =4 -5 (41.7%)**, vs 2400 **+6 =2 -4 (58.3%)**; pooled over both levels +9 =6 -9
   (50%) against V9's +11 =2 -11 (50%). Placement unchanged within noise, about
