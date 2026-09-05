@@ -1219,8 +1219,12 @@ numba (a fixed-size table), which is a different project than a port.
   with no measured gain is not worth the change risk, so NOT frozen; live tree
   reverted to V9.2. The own-game data line is closed: the first 10k positions gave
   +75%, everything after was flat. **V9.2 remains the upload.**
+- **Robustness soak of V9.2 (frozen baseline)**: 20 games vs greedy at 10 s + 0.1 s
+  and 20 vs random at 5 s + 0.05 s: **40/40 won by checkmate, no failed terminations**
+  (no illegal move, crash, flag or timeout) -- the Release role's crash check for the
+  upload.
 - **Search retest: history-heuristic ordering** (flag `AICHESS_HISTORY`, default on
-  in the candidate) vs V9.2, 24 games at halved clock, running.
+  in the candidate) vs V9.2, 24 games at halved clock: +8 =8 -6 after 22, finishing.
 - **King-relative inputs, proxy experiment** (`training/train_kb.py`): the 768
   piece-square rows duplicated per (white-king bucket, black-king bucket) pair, 4
   buckets per king (queenside/kingside half x home ranks/elsewhere), 12,288 rows
