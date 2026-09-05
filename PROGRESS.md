@@ -1215,6 +1215,13 @@ numba (a fixed-size table), which is a different project than a port.
   (52.1%)**, 15 draws. Neutral-or-better -> folded, suite + release arena at the real
   clock vs V9.2 (the own3 net passed this same bar and then lost at the real clock, so
   this is the deciding test, and the last of the "more of the same data" line).
+- **King-relative inputs, proxy experiment** (`training/train_kb.py`): the 768
+  piece-square rows duplicated per (white-king bucket, black-king bucket) pair, 4
+  buckets per king (queenside/kingside half x home ranks/elsewhere), 12,288 rows
+  (12.6 MB of float32 weights, fits the zip). Trained on exactly the own4 inputs and
+  split; the bar is own4's val **MAE 201.8 / sign 0.735**. If it clears that by a
+  clear margin the engine work (bucketed accumulator with refresh on king moves,
+  trainer export, tests) is justified; if not, the eval ceiling is elsewhere.
 - **Stockfish placement of V9.2 (real clock, book, 12 games per level)**: vs 2100
   **+3 =4 -5 (41.7%)**, vs 2400 **+6 =2 -4 (58.3%)**; pooled over both levels +9 =6 -9
   (50%) against V9's +11 =2 -11 (50%). Placement unchanged within noise, about
