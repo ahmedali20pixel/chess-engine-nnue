@@ -1,0 +1,222 @@
+[
+  {
+    "round_name": "round1_chessml",
+    "ply_index": 12,
+    "fen_before": "1rbq1rk1/4ppb1/2np2pp/1pp4n/N7/3P1NP1/PP1BPPB1/R1Q1K2R w KQ - 0 14",
+    "actual_move": "f3h2",
+    "stronger_alternative": "d2h6",
+    "oracle_score_actual_cp": -416,
+    "oracle_score_best_cp": -86,
+    "cp_loss": 330,
+    "our_engine_score_actual": -63,
+    "our_engine_score_best": 20,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 100225,
+    "pv_after_actual": [
+      "a4c3"
+    ],
+    "tablebase_applied": false
+  },
+  {
+    "round_name": "round2_atheon",
+    "ply_index": 3,
+    "fen_before": "r1bq1rk1/pp2ppbp/3p1np1/2n5/3NP3/2N1B2P/PPPQ1PP1/2KR1B1R w - - 7 10",
+    "actual_move": "d4b3",
+    "stronger_alternative": "f2f3",
+    "oracle_score_actual_cp": -160,
+    "oracle_score_best_cp": 129,
+    "cp_loss": 289,
+    "our_engine_score_actual": 32,
+    "our_engine_score_best": 21,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 114110,
+    "pv_after_actual": [
+      "f2f3"
+    ],
+    "tablebase_applied": false
+  },
+  {
+    "round_name": "round3_aiy",
+    "ply_index": 36,
+    "fen_before": "4r1k1/p6p/b1p2rpb/P7/1Pp5/R3PNPP/1B1P1K2/7R b - - 1 24",
+    "actual_move": "f6e6",
+    "stronger_alternative": "f6f7",
+    "oracle_score_actual_cp": -84,
+    "oracle_score_best_cp": 258,
+    "cp_loss": 342,
+    "our_engine_score_actual": 29,
+    "our_engine_score_best": 29,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 74193,
+    "pv_after_actual": [
+      "f6f7"
+    ],
+    "tablebase_applied": false
+  },
+  {
+    "round_name": "round5_milan",
+    "ply_index": 16,
+    "fen_before": "rb2qrk1/p2n1pp1/bpp2n1p/8/N1pPp3/PP2P3/3RBPPP/2BQNRK1 b - - 1 16",
+    "actual_move": "g7g5",
+    "stronger_alternative": "b6b5",
+    "oracle_score_actual_cp": 9,
+    "oracle_score_best_cp": 214,
+    "cp_loss": 205,
+    "our_engine_score_actual": 215,
+    "our_engine_score_best": 174,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 99813,
+    "pv_after_actual": [
+      "b6b5"
+    ],
+    "tablebase_applied": false
+  },
+  {
+    "round_name": "round6_minimax",
+    "ply_index": 6,
+    "fen_before": "rn1q1rk1/pb2bpp1/3ppn1p/2p5/2P1P3/PPN2NP1/5PBP/R1BQ1RK1 b - - 0 11",
+    "actual_move": "b7a6",
+    "stronger_alternative": "f6e4",
+    "oracle_score_actual_cp": -101,
+    "oracle_score_best_cp": 152,
+    "cp_loss": 253,
+    "our_engine_score_actual": 46,
+    "our_engine_score_best": 64,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 110911,
+    "pv_after_actual": [
+      "f6e4"
+    ],
+    "tablebase_applied": false
+  },
+  {
+    "round_name": "round7_fm2",
+    "ply_index": 13,
+    "fen_before": "r4r1k/pppbqppp/2nbpn2/8/Q2P4/P1N1PN1P/1P1B1PP1/RB2K2R w KQ - 1 14",
+    "actual_move": "c3a2",
+    "stronger_alternative": "a4c2",
+    "oracle_score_actual_cp": -78,
+    "oracle_score_best_cp": 137,
+    "cp_loss": 215,
+    "our_engine_score_actual": 110,
+    "our_engine_score_best": 75,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 99412,
+    "pv_after_actual": [
+      "c3b5"
+    ],
+    "tablebase_applied": false
+  },
+  {
+    "round_name": "round9_columbia",
+    "ply_index": 9,
+    "fen_before": "rnb2k1r/pp2nppp/4p3/3pP2P/3P4/P4N2/1qPB1PP1/R2QKB1R w KQ - 1 12",
+    "actual_move": "h1h4",
+    "stronger_alternative": "d2b4",
+    "oracle_score_actual_cp": 327,
+    "oracle_score_best_cp": 543,
+    "cp_loss": 216,
+    "our_engine_score_actual": 129,
+    "our_engine_score_best": 128,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 101294,
+    "pv_after_actual": [
+      "h1h4"
+    ],
+    "tablebase_applied": false
+  },
+  {
+    "round_name": "round10_stocked",
+    "ply_index": 15,
+    "fen_before": "r1bqr1k1/1p2bpp1/1np1p2p/p2nN3/3P4/3Q2P1/PP1BPPBP/RNR3K1 b - - 5 14",
+    "actual_move": "g7g5",
+    "stronger_alternative": "b6d7",
+    "oracle_score_actual_cp": -185,
+    "oracle_score_best_cp": -13,
+    "cp_loss": 172,
+    "our_engine_score_actual": 38,
+    "our_engine_score_best": 6,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 93061,
+    "pv_after_actual": [
+      "a8a6"
+    ],
+    "tablebase_applied": false
+  },
+  {
+    "round_name": "round11_idk",
+    "ply_index": 11,
+    "fen_before": "rnb1k2r/p1q1bpp1/1p2p2p/3pP3/3P4/1BPQBN2/P4PPP/R4RK1 b kq - 1 13",
+    "actual_move": "b8d7",
+    "stronger_alternative": "c8a6",
+    "oracle_score_actual_cp": -124,
+    "oracle_score_best_cp": 76,
+    "cp_loss": 200,
+    "our_engine_score_actual": 51,
+    "our_engine_score_best": -5,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 95292,
+    "pv_after_actual": [
+      "b8d7"
+    ],
+    "tablebase_applied": false
+  },
+  {
+    "round_name": "round12_crimson",
+    "ply_index": 40,
+    "fen_before": "1r4k1/Q3b1pp/1r2p3/3pPp2/2p2q2/8/P2N1PPP/4RRK1 b - - 3 28",
+    "actual_move": "e7f8",
+    "stronger_alternative": "b6b7",
+    "oracle_score_actual_cp": 287,
+    "oracle_score_best_cp": 473,
+    "cp_loss": 186,
+    "our_engine_score_actual": 213,
+    "our_engine_score_best": 229,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 52375,
+    "pv_after_actual": [
+      "e7b4"
+    ],
+    "tablebase_applied": false
+  },
+  {
+    "round_name": "round13_clanfinn",
+    "ply_index": 13,
+    "fen_before": "r2q1r1k/ppp2ppp/5b2/3Pp2P/2Bn2b1/3P1N2/PPPQ1PP1/R1B1K2R w KQ - 1 12",
+    "actual_move": "f3h2",
+    "stronger_alternative": "f3d4",
+    "oracle_score_actual_cp": -150,
+    "oracle_score_best_cp": 88,
+    "cp_loss": 238,
+    "our_engine_score_actual": 13,
+    "our_engine_score_best": 300,
+    "completed_depth": -1,
+    "nodes": 0,
+    "time_spent_s": 0.0,
+    "remaining_clock_ms": 89730,
+    "pv_after_actual": [
+      "f3h2"
+    ],
+    "tablebase_applied": false
+  }
+]
