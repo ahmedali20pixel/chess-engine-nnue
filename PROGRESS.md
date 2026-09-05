@@ -1358,8 +1358,10 @@ numba (a fixed-size table), which is a different project than a port.
   the hardest 30% (>= 164cp, 23,079 positions, `data/own_games_hard.jsonl`) are
   oversampled 3x on top of the V9.5 recipe (scale 700).
 - **WDL scale 1000 net vs V9.5: +7 =12 -5 (54.2%)**, neutral-or-better -> folded as
-  the V9.6 candidate (suite + real-clock release arena vs V9.5, auto-freeze only if
-  strictly above even). **Hard-example net vs V9.5: +6 =11 -7 (47.9%). REJECTED**;
+  the V9.6 candidate. **Release arena at the real clock vs V9.5: +6 =11 -7 (47.9%).
+  REJECTED**, tree reverted to V9.5. The scale trend is exhausted: 400 -> 700 helped,
+  700 -> 1000 does not. **64-wide second layer (`h64`, scale 700) vs V9.5: +4 =13 -7
+  (43.8%). REJECTED.** V9.5 stays the upload. **Hard-example net vs V9.5: +6 =11 -7 (47.9%). REJECTED**;
   oversampling the net's own worst positions does not help.
 - **Stockfish placement of V9.5 (real clock, book)**: vs 2100 **+11 =1 -0 (95.8%)**
   -- the best 2100 result of any version (V9.3 83%, V9.2 42%, V9 58%); vs 2400
