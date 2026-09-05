@@ -1143,7 +1143,11 @@ numba (a fixed-size table), which is a different project than a port.
   number, the harness PGNs carry none). First six losses: V9 repeats **5 of 6** at
   platform budget (KNOWN_OPEN in the test). Three of the six errors come at ply 6-8,
   i.e. the first or second move after the GM opening book -- the engine's own opening
-  play is a weakness the platform's curated starts will expose.
+  play is a weakness the platform's curated starts will expose. Depth-vs-eval split:
+  at 6x the platform budget 3 of the 5 open cases change to a different move (depth
+  misses: 2100_002 finds the oracle's d4d5; 2400_000 and 2400_005 leave the error but
+  not for the oracle move) and 2 do not move at all (eval misses: 2100_000 Ng6,
+  2400_002 Qd4). Search selectivity buys the first group; only eval buys the second.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
