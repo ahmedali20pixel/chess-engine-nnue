@@ -1476,9 +1476,10 @@ numba (a fixed-size table), which is a different project than a port.
 - **Opening-data two-view net (`open_persp`, 12k GM plies 11-30 at depth 14, x3) vs
   the two-view baseline: +4 =14 -6 (45.8%). REJECTED.** Opening data at depth 14
   does not help; if it returns it must be at depth 18 like everything that worked.
-- **Float32 forward candidate arena vs the two-view baseline**: shard 1 +3 =2 -3;
-  three more shards running (32 games total, since 2x speed at the halved clock
-  should show clearly if it is real in play).
+- **Float32 forward candidate arena vs the two-view baseline**: +10 =12 -6 after 28
+  of 32 (57%); finishing. V9.6 soak: 20/20 vs greedy by checkmate, no failed
+  terminations. V9.6 Stockfish placement (real clock, book) in progress: 2100 +4 =1 -0
+  after 5, 2400 +1 =2 -0 after 3.
 - **Rounds 22-24 (live, wins as black/white/black)**: platform depth **7.5 / 8.8 /
   8.9 mean** (max 11-14) at 117-134k nps. Oracle scan of our moves: round 22 clean
   (mean loss 16cp), round 23 clean (20cp; four 100-190cp inaccuracies all in a won
