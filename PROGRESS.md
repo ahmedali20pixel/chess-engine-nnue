@@ -1197,8 +1197,14 @@ numba (a fixed-size table), which is a different project than a port.
   `weights/eval_lab_weights.npz`, md5 68f548e8). Fresh-extraction validation: hashes
   match, both colours vs greedy won, init 6.2 s (12.4 s at platform speed), worst
   reply/clock 0.51. This is the upload; V9.1 (5c9d895b) is the rollback slot.
-- **Next (V9.3 track)**: nets trained on more own-game positions (`own2` 24.8k vs the
-  pilot; `own3` 35.8k vs V9.2), then Stockfish placement of V9.2.
+- **More own-game data**: `own2` (24.8k positions) vs the pilot net, 8 games: +2 =4 -2
+  (50%), no signal. `own3` (all 35,771 positions) vs V9.2, 24 games at halved clock
+  with the book: **+9 =8 -7 (54.2%)**, neutral-or-better -> folded as the V9.3
+  candidate (release arena vs V9.2 at the real clock, 4 x 6, running). Reading: the
+  first 10k own positions bought most of the gain; more of the same data is flat.
+- **Stockfish placement of V9.2, interim**: vs 2100 +1 =1 -4 after 6, vs 2400 +2 =1 -3
+  after 6 -- worse than V9 at 2100 on a small sample; full 12-game sets pending
+  before reading anything into it.
 - **Earlier V9.2 notes**: (1) log-based LMR (reduction grows with move index and depth)
   to buy the depth misses in the sparring corpus; (2) own-game position generation
   (V9.1 self-play from GM openings at a fast clock, SF-labelled) for the eval retrain
