@@ -1162,7 +1162,17 @@ numba (a fixed-size table), which is a different project than a port.
   terminations. ACCEPTED. **V9.1 FROZEN (Sep 5 05:36)**: `v91_baseline/` == live tree,
   `submission_v91.zip` md5 **5c9d895b**; fresh-extraction validation: hashes match,
   both colours vs greedy won, init 6.3 s (12.7 s at platform speed), worst reply/clock
-  0.50 at 800 ms. This is the upload; V9 (7c37994e) is the rollback slot. Contempt re-tested on
+  0.50 at 800 ms. This is the upload; V9 (7c37994e) is the rollback slot.
+- **Contempt on top of V9.1 (V9.2 candidate) vs V9.1: +6 =9 -9 (43.8%). REJECTED.**
+  Second loss for repetition detection + contempt on the 2^22 table (combined tree
+  41.7%), after a win on the 2^20 table (56%). Reading: path-dependent repetition
+  scores stored in a table that keeps entries 4x longer poison later searches. If
+  detection returns, it must not store repetition-influenced scores. Parked.
+- **Next (V9.2 track)**: (1) log-based LMR (reduction grows with move index and depth)
+  to buy the depth misses in the sparring corpus; (2) own-game position generation
+  (V9.1 self-play from GM openings at a fast clock, SF-labelled) for the eval retrain
+  the user asked for -- the previous clean net lost its arena, so the next net trains
+  with our positions in and is judged by arena only. Contempt re-tested on
   top of the TT tree (V9.2 candidate): shard 1 +3 =2 -1, shards 2-4 running.
 - **Sparring corpus (Sep 5 04:30)**: first >=150cp error (SF d18) in each lost
   Stockfish game -> `analysis/data/sparring_corpus.json`, replayed by
