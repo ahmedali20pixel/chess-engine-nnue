@@ -1309,8 +1309,11 @@ numba (a fixed-size table), which is a different project than a port.
   **cap 400: 181.2 / 0.750** -- the two largest validation moves of the whole eval
   track. **WDL-loss net vs V9.3, 24 games at halved clock: +14 =8 -2 (75%).
   ACCEPTED** -- the second-largest arena margin of the project after the bitboard
-  core. Cap-400 net (rerun on the fixed tree) +7 =13 -2 after 22; combined
-  WDL+cap400 net (val 169.3 / 0.781) +3 =9 -0 after 12. WDL net folded as the V9.4
+  core. Cap-400 net (rerun on the fixed tree) vs V9.3 **+8 =14 -2 (62.5%)**;
+  combined WDL+cap400 net (val 169.3 / 0.781) vs V9.3 **+7 =16 -1 (62.5%)**. All
+  three beat V9.3; the WDL net alone by the most. The other two are re-tested against
+  V9.4 once it is frozen (a candidate must beat the current baseline, not its
+  predecessor). WDL net folded as the V9.4
   candidate: suite + release arena at the real clock vs V9.3, auto-freeze if strictly
   above even. The combined net then challenges V9.4.
 - **Bug found (Sep 5 evening)**: `forward_from_accumulator` hardcoded the 200cp cap,
