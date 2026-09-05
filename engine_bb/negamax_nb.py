@@ -195,7 +195,7 @@ def negamax(
         if extended:
             output, material = forward_ext(state, acc, extra, w1t, w2, b2, w3, b3, cap)
         else:
-            output, material = forward_from_accumulator(state, acc, w1t, w2, b2, w3, b3)
+            output, material = forward_from_accumulator(state, acc, w1t, w2, b2, w3, b3, cap)
         white_score = material + correction_weight * (output - material)
         static = int(white_score if int(state[12]) == 0 else -white_score)
         futile = static + margin <= alpha

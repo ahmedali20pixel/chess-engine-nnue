@@ -1308,6 +1308,13 @@ numba (a fixed-size table), which is a different project than a port.
   shared split (all earlier nets ~202 MAE / 0.735 sign): **WDL loss 190.5 / 0.765**,
   **cap 400: 181.2 / 0.750** -- the two largest validation moves of the whole eval
   track. Arenas vs V9.3 running (both, 24 games each).
+- **Bug found (Sep 5 evening)**: `forward_from_accumulator` hardcoded the 200cp cap,
+  ignoring `network.CAP`, so any lab net trained with a different cap ran mis-scaled
+  at runtime (the extended-net path already took the cap). The cap-400 arena was
+  therefore invalid and was stopped. Fixed: the cap is a parameter, passed from
+  `network.CAP` (eval), and from the `cap` argument already threaded through the
+  compiled search and quiescence. Base net unchanged (cap 200). The lab-network
+  layout test (`cap * tanh`) would have caught this at fold time.
 - **Stockfish 2400 vs V9.3**: +1 =6 -5 (33%) against V9.2's 58% and V9's 42% on
   different 12-game sets; 2100 set finishing. Pooled over levels once complete.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to

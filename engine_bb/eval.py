@@ -34,7 +34,7 @@ def evaluate_position(state: np.ndarray, acc: np.ndarray) -> int:
         )
     else:
         output, material = forward_from_accumulator(
-            state, acc, network.W1T, network.W2, network.B2, network.W3, network.B3
+            state, acc, network.W1T, network.W2, network.B2, network.W3, network.B3, network.CAP
         )
     white_score = material + network.CORRECTION_WEIGHT * (output - material)
     return int(white_score if white_to_move else -white_score)

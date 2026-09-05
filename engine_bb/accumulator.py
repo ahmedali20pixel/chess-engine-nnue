@@ -124,9 +124,11 @@ def forward_from_accumulator(
     b2: np.ndarray,
     w3: np.ndarray,
     b3: float,
+    cap: float = 200.0,
 ) -> tuple[float, float]:
     """(white-perspective network output, raw material) from the accumulator: the
-    side-to-move and material columns, ReLU, then the two dense layers."""
+    side-to-move and material columns, ReLU, then the two dense layers. `cap` scales
+    the tanh output (the trained net's own cap, from its npz; 200 for the base net)."""
     material = 0
     for plane in range(12):
         value = core_value(plane)
@@ -150,7 +152,7 @@ def forward_from_accumulator(
             s += w2[i, j] * hidden[j]
         if s > 0.0:
             out += w3[i] * s
-    return material * 1.0 + 200.0 * np.tanh(out), material * 1.0
+    return material * 1.0 + cap * np.tanh(out), material * 1.0
 
 
 @njit(cache=False)
