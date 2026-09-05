@@ -83,14 +83,14 @@ def encode_sparse(
 
 
 class SparseEvalNet(nn.Module):
-    def __init__(self, hidden: int, cap: float) -> None:
+    def __init__(self, hidden: int, cap: float, hidden2: int = 32) -> None:
         super().__init__()
         self.hidden = hidden
         self.cap = cap
         self.embed = nn.EmbeddingBag(769, hidden, mode="sum", padding_idx=768)
         self.dense_in = nn.Linear(2, hidden)  # side-to-move and material columns + b1
-        self.l2 = nn.Linear(hidden, 32)
-        self.l3 = nn.Linear(32, 1)
+        self.l2 = nn.Linear(hidden, hidden2)
+        self.l3 = nn.Linear(hidden2, 1)
 
     def forward(self, indices: torch.Tensor, dense: torch.Tensor) -> torch.Tensor:
         h = torch.relu(self.embed(indices) + self.dense_in(dense))
@@ -113,7 +113,7 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
     xi_v, xd_v = torch.from_numpy(indices[vi]), torch.from_numpy(dense[vi])
     y_v = torch.from_numpy(targets[vi]).unsqueeze(1)
     print(f"{len(ti):,} train / {len(vi):,} val, hidden {args.hidden}, cap {args.cap}", flush=True)
-    model = SparseEvalNet(args.hidden, args.cap)
+    model = SparseEvalNet(args.hidden, args.cap, args.hidden2)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=1e-5)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
     mse = nn.MSELoss()
@@ -194,6 +194,7 @@ def main() -> None:
     )
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--hidden", type=int, default=256)
+    parser.add_argument("--hidden2", type=int, default=32, help="second-layer width")
     parser.add_argument("--cap", type=float, default=200.0)
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--batch-size", type=int, default=8192)
