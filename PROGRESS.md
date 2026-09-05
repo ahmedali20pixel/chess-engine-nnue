@@ -1168,6 +1168,14 @@ numba (a fixed-size table), which is a different project than a port.
   41.7%), after a win on the 2^20 table (56%). Reading: path-dependent repetition
   scores stored in a table that keeps entries 4x longer poison later searches. If
   detection returns, it must not store repetition-influenced scores. Parked.
+- **Log-shaped LMR (reduction 1, +1 from move 8, +1 at depth >= 6) vs V9.1: +6 =10 -8
+  (45.8%). REJECTED.** The fixed one-ply reduction stays.
+- **Own-game data**: V9.1 self-play from GM openings (8 book plies, 5 s + 0.05 s
+  clock, 4 shards x 150 games). First 140 games -> **9,986** positions (every ply after
+  the book, no checks, deduplicated), labelled by SF depth 14 in 5 min
+  (`data/own_games_v91.jsonl`, incremental). Pilot retrain (3.2M Lichess + GM +
+  self-play + own-games x5 weight) launched to prove the pipeline; the full set
+  (~600 games, ~40k positions) retrains when generation finishes. Judged by arena only.
 - **Next (V9.2 track)**: (1) log-based LMR (reduction grows with move index and depth)
   to buy the depth misses in the sparring corpus; (2) own-game position generation
   (V9.1 self-play from GM openings at a fast clock, SF-labelled) for the eval retrain
