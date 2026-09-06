@@ -1558,6 +1558,51 @@ numba (a fixed-size table), which is a different project than a port.
   `engine/tablebase.py`: any uncovered move makes the position uncovered and the
   search takes over. Regression test on the exact position; all versions since V3
   carried this bug, it needs a 5-piece ending outside the shipped set to trigger.
+## Workflow, Sep 6-9 (final lock Sep 10 22:00)
+
+Five tracks run in parallel; each has a deterministic gate (minutes) before any games,
+then the standard protocol: 24-game paired arena vs the current baseline at the halved
+clock (neutral-or-better), real-clock release arena vs the frozen baseline (strictly
+above even), full suite, fresh-extraction gauntlet, freeze. Core budget: release arena
+8, one candidate arena 6, one training run 4, benches 1. Baseline = newest frozen tree.
+
+| Track | Item | Gate before games | Expected |
+|---|---|---|---|
+| S speed | S1 drop the 64 KB per-node history allocation | depth-8 bench (nodes equal, time down) | +10-20% nps |
+| S speed | S2 search pack: late-move pruning, SEE pruning of losing captures, IID | bench nodes-to-depth-8 down, same move on >=90% of positions | -25-40% nodes/depth |
+| S speed | S3 staged move generation (TT move first, pseudo-legal check) | differential test 10k positions, then bench | +10-15% nps |
+| E eval | E1 stream 25M Lichess positions (8x data) | file lands, encoder handles int32 | enables E2/E3 |
+| E eval | E2 two-view 256 retrain on 25M + own d18 x5 | val on shared split | +50-100 Elo if data was the limit |
+| E eval | E3 king-bucketed two-view on the same data | layout check, bench | king safety patterns |
+| T time | T1 clock: reserve 8 s, moves-left 10/22 | budget table | +0.3 ply on the platform |
+| O opening | O1 GM book for the first plies after the curated start | legality check, arena from GM openings | fixes the moves 8-12 error cluster |
+| V release | node-limited Stockfish sparring at 5k nodes, corpus mining, soak, placement, freeze | -- | every version |
+
+Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena holds.
+
+**Corrected acceptance protocol (Engineer 0, Sep 6).** Halved-clock arenas overstated
+real-clock results in every pair measured (V9.4 75 -> 58, V9.5 62.5 -> 58, V9.6 58 ->
+56, V9.7 59 -> 56, own3 54 -> 48, own4 52 -> 50; mean +5 points, worst +17), and the
+UCI_Elo-capped Stockfish gauntlet said 92-100% against a field we then lost to. Rules:
+(1) candidate arena: 24 games at the halved clock, GM openings, both colours; proceed
+only at >= 58%, extend to 48 games when 45-55%; (2) release arena: 24 games at the real
+clock vs the frozen baseline, strictly above even, no failed terminations; (3) suites
+on a quiet machine; (4) the honest opponent is full-strength Stockfish limited by node
+count (5k discriminates; 10k the next rung; 30k beats every build), reported as the
+placement ladder for every version; (5) pondering gains nothing live (the rules
+suspend the process during the opponent's move), so results that lean on pondering
+are optimistic. Rules page (Sep 6): one EPYC 9V74 core @ 2.6 GHz, 2 GB, 600-ply draw,
+10 uploads/day, opening books and tablebases permitted as shipped data (human-game
+book fine; engine-labelled lookup tables count as engines).
+
+**Engrained plan (Sep 6):** speed and pruning first (float32 forward = 2x, per-node
+allocation, staged move generation, LMP + SEE pruning + IID, realistically +1.5-2
+plies live); eval data x8 (25M Lichess stream) then king-bucketed two-view on it;
+clock (reserve 8 s, faster spend, real-clock gated); GM book for the first plies after
+the curated starts plus depth-18 opening positions in the retrain; conversion
+(tablebase fix shipped; decisive-advantage mode judged by moves-to-mate); testing as
+above with every live and sparring loss mined into the corpus.
+
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
