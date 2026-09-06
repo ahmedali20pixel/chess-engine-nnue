@@ -1518,6 +1518,29 @@ numba (a fixed-size table), which is a different project than a port.
   benchmark harness (`bench_bb.py`, run inside a tree) is the tool for the next
   speed attempts; V9.5 reference: **4,674,581 nodes to depth 8 in 18.8 s (249k nps)**
   under load.
+- **Rounds 30-45 (live, V9.5): D L D L L L W D L D L L W W L -- 2 wins, 4 draws, 8
+  losses against opponents rated 1550-1800 on the platform.** Build attribution:
+  V9.5 (10/12 opening moves match V9.5, 5/12 V9.3). Clock use normal, init 25-34 s,
+  depth 8-11 at 110-172k nps, no crash/flag/illegal. Two "unterminated" draws (30,
+  32) ended with 36-68 s on our clock and a `*` result: platform-side, report to the
+  organisers with the match IDs. Oracle scan of every move of ours in the eight
+  losses and two threefolds: **outplayed, not blundering early** -- rounds 31, 34,
+  38, 41, 42 mean loss 23-47cp per move and still lost/drew, drifting to -300 by
+  move 30-35 and collapsing once lost; clean tactical misses 24.Nd7 (r33, +155 ->
+  -320), 31.Nc4 (r42, -20 -> -347), 26.Rc1 (r38), 28.Ra8 (r35); and one conversion
+  disaster, **r40: +81 (mate-in-N) at move 66, 66...Rg1?? -> -5, then a threefold**.
+  V9.3 repeats three of four replayed first errors at platform budget: not a V9.5
+  regression, the same ceiling. **Lessons: (1) "100% vs Stockfish 1500-1800" was on
+  Stockfish's UCI_Elo scale and says nothing about this pool -- the platform's 1700
+  is far stronger; the sparring opponent is now full-strength Stockfish at a fixed
+  node count (engine-style), V9.5 and V9.3 both playing it; (2) 20-68 s of clock
+  left unused in every game (mean ~37 s, a quarter of the clock) on a platform
+  2.5x slower than here -- half a ply per move thrown away; clock candidate
+  `cand_clock` (reserve 8 s, moves-left 10/22: 5.5 s instead of 4.0 s at a 120 s
+  clock) for a REAL-clock arena; (3) conversion fails live even though it passed
+  the Stockfish-1500 test -- the r40 miss came at 22 s left and depth 11.** The
+  five misses are in the live corpus (`round33_nd7`, `round42_nc4`, `round40_rg1`,
+  `round38_rc1`, `round35_ra8`).
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
