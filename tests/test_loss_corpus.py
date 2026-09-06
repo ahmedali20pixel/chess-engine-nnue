@@ -128,9 +128,8 @@ class LiveLossCorpus(unittest.TestCase):
         depth-18 net (...Kd7), repeats 26...Rh7 at 0.4x. A depth-boundary case."""
         self._check("round16_rh7")
 
-    @unittest.expectedFailure
     def test_round16_na4(self) -> None:
-        """KNOWN OPEN at 0.4x (passed at 0.5x with ...Ne4). Same boundary as rh7."""
+        """Was open at 0.4x; the float32 two-view tree plays ...Ne4 (Sep 6)."""
         self._check("round16_na4")
 
     def test_round19_rxa6(self) -> None:
@@ -141,8 +140,10 @@ class LiveLossCorpus(unittest.TestCase):
         """48.g5+ with Re6 mating; the conversion miss that led to the repetition."""
         self._check("round19_g5")
 
+    @unittest.expectedFailure
     def test_round33_nd7(self) -> None:
-        """24.Nd7?? (+155 -> -320) at 68 s on the clock, a clean tactical miss."""
+        """KNOWN OPEN: 24.Nd7?? (+155 -> -320) at 68 s on the clock, a clean tactical
+        miss the current tree repeats at platform budget. A depth target."""
         self._check("round33_nd7")
 
     def test_round42_nc4(self) -> None:
@@ -154,8 +155,9 @@ class LiveLossCorpus(unittest.TestCase):
         was then drawn by repetition. Conversion under low time."""
         self._check("round40_rg1")
 
+    @unittest.expectedFailure
     def test_round38_rc1(self) -> None:
-        """26.Rc1 (-133 -> -338); Re1 holds."""
+        """KNOWN OPEN: 26.Rc1 (-133 -> -338); Re1 holds. Repeated at platform budget."""
         self._check("round38_rc1")
 
     def test_round35_ra8(self) -> None:

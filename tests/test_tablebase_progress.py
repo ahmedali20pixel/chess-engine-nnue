@@ -39,6 +39,22 @@ class TablebaseMakesProgress(unittest.TestCase):
         self.assertTrue(board.is_checkmate(), f"did not convert: {board.fen()}")
 
 
+class TablebaseUncoveredMaterial(unittest.TestCase):
+    def test_kppvkr_is_not_probed(self) -> None:
+        """Round 40 (live): KPPvKR, a 5-piece table we do not ship. The old policy
+        skipped every move whose probe failed and chose among the rest, and the only
+        probeable move was 66...Rg1?? (its capture reply reduces to KPPvK, shipped):
+        it hung the rook and drew a mate-in-N. The position must fall back to search."""
+        from engine.tablebase import probe_move
+
+        from pathlib import Path
+
+        board = chess.Board("8/8/4P3/8/4P3/2k5/5K2/1r6 b - - 0 66")
+        self.assertIsNone(probe_move(board))
+        syzygy = Path(__file__).resolve().parent.parent / "syzygy"
+        self.assertNotIn("KPPvKR", [p.stem for p in syzygy.glob("*.rtbw")])
+
+
 class TablebaseDoesNotSacrifice(unittest.TestCase):
     def test_two_rooks_keep_both_rooks(self) -> None:
         """KRRvK from the probe against the longest-resisting defence must mate without
