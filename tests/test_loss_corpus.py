@@ -122,10 +122,8 @@ class LiveLossCorpus(unittest.TestCase):
         appears only at 3x the budget (Ng5 + Qd6 is one ply beyond reach)."""
         self._check("round16_ba7")
 
-    @unittest.expectedFailure
     def test_round16_rh7(self) -> None:
-        """KNOWN OPEN at the honest platform factor (0.4x): passed at 0.5x with the
-        depth-18 net (...Kd7), repeats 26...Rh7 at 0.4x. A depth-boundary case."""
+        """Was open at 0.4x; the float32 two-view tree plays ...Kd7 there (Sep 6)."""
         self._check("round16_rh7")
 
     def test_round16_na4(self) -> None:

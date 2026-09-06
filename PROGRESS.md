@@ -1476,8 +1476,16 @@ numba (a fixed-size table), which is a different project than a port.
 - **Opening-data two-view net (`open_persp`, 12k GM plies 11-30 at depth 14, x3) vs
   the two-view baseline: +4 =14 -6 (45.8%). REJECTED.** Opening data at depth 14
   does not help; if it returns it must be at depth 18 like everything that worked.
+- **Stockfish placement of V9.6 (real clock, book)**: vs 2100 **+9 =3 -0 (87.5%)**,
+  vs 2400 **+4 =7 -1 (62.5%)**; pooled +13 =10 -1 (75%). Same tier as V9.5 (85%
+  pooled) with more draws. Engine-style sparring (full-strength Stockfish at 30k
+  nodes per move): V9.5 0/5, V9.3 0/4 -- both lose every game; that opponent is
+  above our level and does not discriminate between builds. Next sparring level:
+  5k nodes.
 - **Float32 forward candidate arena vs the two-view baseline: +12 =14 -6 over 32
-  (59.4%). ACCEPTED.** Folded (only `engine_bb/accumulator.py` changes); suite +
+  (59.4%). ACCEPTED.** On the float32 tree two more live-loss cases now pass at
+  platform budget (`round16_na4`, `round16_rh7`); two boundary sparring cases flip
+  back and are kept in the known-open list. Folded (only `engine_bb/accumulator.py` changes); suite +
   real-clock release arena vs V9.6, auto-freeze as V9.7 only if strictly above even. V9.6 soak: 20/20 vs greedy by checkmate, no failed
   terminations. V9.6 Stockfish placement (real clock, book) in progress: 2100 +4 =1 -0
   after 5, 2400 +1 =2 -0 after 3.

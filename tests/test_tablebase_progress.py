@@ -45,9 +45,9 @@ class TablebaseUncoveredMaterial(unittest.TestCase):
         skipped every move whose probe failed and chose among the rest, and the only
         probeable move was 66...Rg1?? (its capture reply reduces to KPPvK, shipped):
         it hung the rook and drew a mate-in-N. The position must fall back to search."""
-        from engine.tablebase import probe_move
-
         from pathlib import Path
+
+        from engine.tablebase import probe_move
 
         board = chess.Board("8/8/4P3/8/4P3/2k5/5K2/1r6 b - - 0 66")
         self.assertIsNone(probe_move(board))
