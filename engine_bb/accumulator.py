@@ -141,7 +141,7 @@ def pop_null(state: np.ndarray, undo: np.ndarray) -> None:
     core.unmake_null(state, undo)
 
 
-@njit(cache=False)
+@njit(cache=False, fastmath=True)
 def forward_from_accumulator(
     state: np.ndarray,
     acc: np.ndarray,
@@ -167,21 +167,27 @@ def forward_from_accumulator(
     # is then from the mover's side and is flipped back to White's below.
     offset = size if (two_views and not white_to_move) else 0
     mover_material = material if (white_to_move or not two_views) else -material
-    material_feature = mover_material / 1000.0
-    hidden = np.empty(size, dtype=np.float64)
+    # float32 from here on, with the branch hoisted out of the loops so numba
+    # vectorises: 0.8 us per call instead of 4.9 (measured Sep 5; the forward pass
+    # was ~60% of node time).
+    material_feature = np.float32(mover_material / 1000.0)
+    hidden = np.empty(size, dtype=np.float32)
     stm_row = w1t[768]
     mat_row = w1t[769]
+    add_stm = white_to_move or two_views
+    zero = np.float32(0.0)
     for j in range(size):
-        h = acc[offset + j] + mat_row[j] * material_feature
-        if white_to_move or two_views:
+        h = np.float32(acc[offset + j]) + mat_row[j] * material_feature
+        if add_stm:
             h += stm_row[j]
-        hidden[j] = h if h > 0.0 else 0.0
-    out = b3
+        hidden[j] = h if h > zero else zero
+    out = np.float32(b3)
     for i in range(32):
+        row2 = w2[i]
         s = b2[i]
         for j in range(size):
-            s += w2[i, j] * hidden[j]
-        if s > 0.0:
+            s += row2[j] * hidden[j]
+        if s > zero:
             out += w3[i] * s
     correction = cap * np.tanh(out)
     if two_views and not white_to_move:
