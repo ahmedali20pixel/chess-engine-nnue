@@ -9,9 +9,11 @@ Files live in syzygy/ at the repo root (shipped in the zip, see the Makefile's
 `--include syzygy`) and are otherwise unrelated to anything else here.
 
 Probing a 5-piece position outside KRPvKR (some other material combination) fails
-cleanly: python-chess raises KeyError for a missing table, which probe_move below
-catches per-move, so an uncovered 5-piece position just falls through to the normal
-search exactly like any 6+-piece position does.
+cleanly: python-chess raises KeyError for a missing table, and probe_move below then
+returns None for the whole position, so an uncovered 5-piece position falls through to
+the normal search exactly like any 6+-piece position does. (It used to skip only the
+failing move and choose among the rest, which in KPPvKR picked the one move whose
+capture reply reduced to a shipped table -- the move that hung the rook. Round 40.)
 """
 
 from pathlib import Path
@@ -69,7 +71,13 @@ def probe_move(board: chess.Board) -> chess.Move | None:
                 # capture at all; only then let DTZ pick the fastest.
                 safe = int(not any(board.generate_legal_captures()))
             except KeyError:
-                continue
+                # Uncovered material for this move. Do NOT skip it and pick among the
+                # rest: in a live game (round 40, KPPvKR, a table we do not ship) every
+                # move failed except the one that hung the rook -- the capture reduced
+                # to a table we do have, so it was the only "probeable" move and got
+                # chosen. A position with any uncovered move is an uncovered position:
+                # fall back to the search.
+                return None
             finally:
                 board.pop()
             key = (wdl_for_us, zeroing, safe, -dtz_for_us)

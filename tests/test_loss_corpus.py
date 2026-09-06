@@ -51,6 +51,13 @@ FORBIDDEN = {
     "round19_rxa6": {"a5a6"},
     "round19_g5": {"g4g5"},
     "round19_h4": {"h3h4"},
+    # Rounds 30-45 (V9.5 live, 2W 4D 8L): the clean tactical misses and the r40
+    # conversion disaster (66...Rg1?? with mate-in-N on the board, then a threefold).
+    "round33_nd7": {"e5d7"},
+    "round42_nc4": {"a3c4"},
+    "round40_rg1": {"b1g1"},
+    "round38_rc1": {"f1c1"},
+    "round35_ra8": {"a5a8"},
 }
 # Live mistakes the python-chess engine still repeats at platform budget (the move only
 # changes at depth 5+) are marked with open_on_python_chess: the bitboard port reaches
@@ -133,6 +140,27 @@ class LiveLossCorpus(unittest.TestCase):
     def test_round19_g5(self) -> None:
         """48.g5+ with Re6 mating; the conversion miss that led to the repetition."""
         self._check("round19_g5")
+
+    def test_round33_nd7(self) -> None:
+        """24.Nd7?? (+155 -> -320) at 68 s on the clock, a clean tactical miss."""
+        self._check("round33_nd7")
+
+    def test_round42_nc4(self) -> None:
+        """31.Nc4?? (-20 -> -347) at 57 s; e4 was the move."""
+        self._check("round42_nc4")
+
+    def test_round40_rg1(self) -> None:
+        """66...Rg1?? with mate-in-N on the board at 22 s (Rb6 mates); the game
+        was then drawn by repetition. Conversion under low time."""
+        self._check("round40_rg1")
+
+    def test_round38_rc1(self) -> None:
+        """26.Rc1 (-133 -> -338); Re1 holds."""
+        self._check("round38_rc1")
+
+    def test_round35_ra8(self) -> None:
+        """28.Ra8 (-109 -> -306); Ra7 holds."""
+        self._check("round35_ra8")
 
     @unittest.expectedFailure
     def test_round19_h4(self) -> None:

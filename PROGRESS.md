@@ -1541,6 +1541,15 @@ numba (a fixed-size table), which is a different project than a port.
   the Stockfish-1500 test -- the r40 miss came at 22 s left and depth 11.** The
   five misses are in the live corpus (`round33_nd7`, `round42_nc4`, `round40_rg1`,
   `round38_rc1`, `round35_ra8`).
+- **BUG (live, round 40): tablebase policy with a missing table.** The r40 position
+  was KPPvKR with Black (us) to move, a 5-piece table we do not ship. `probe_move`
+  skipped every move whose probe raised a missing-table error and chose among the
+  rest -- and the only probeable move was 66...Rg1??, because White's Kxg1 reply
+  reduces to KPPvK, which we do ship. So the policy selected the one move that hangs
+  the rook, printed "tablebase move", and turned mate-in-N into a draw. Fixed in
+  `engine/tablebase.py`: any uncovered move makes the position uncovered and the
+  search takes over. Regression test on the exact position; all versions since V3
+  carried this bug, it needs a 5-piece ending outside the shipped set to trigger.
 - **Search retest result**: at depth 6 on six corpus positions, LMR cuts nodes to
   **0.36x** (time 0.34x) with the same root move in 6/6 and score deltas of 0 except
   +9/+24 on two; history alone 0.93x; both 0.34x. Corpus and Round-2 gates clean and
