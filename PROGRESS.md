@@ -1609,8 +1609,14 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   **c9dc82b5** = V9.6 + float32 vectorised forward pass (2x nodes/s) + tablebase
   policy fix. Release arena vs V9.6 +8 =11 -5 (56.3%); fresh-extraction validation
   clean (init 7.7 s, worst reply/clock 0.51). **This is the upload; V9.6 (6632d73c)
-  is the rollback.** Clock change folded next (V9.8 candidate): real-clock release
-  arena vs V9.7 running. E2: the 25M stream finished (25,000,000 rows); the two-view
+  is the rollback.** Clock change folded next (V9.8 candidate): **real-clock release
+  arena vs V9.7: +0 =2 -4 and +0 =5 -1 on the two finished shards, ~35% overall.
+  REJECTED and reverted** (it had scored +7 =12 -5 against the same tree in its own
+  real-clock arena: two 24-game samples disagreeing by 20 points is the noise the
+  corrected protocol warns about; the 48-game rule applies to clock changes too).
+  Time track conclusion: the "unused quarter of the clock" is not free -- spending
+  it faster loses as many games late as it gains early. Search-aware allocation
+  (extend on instability, stop when forced) is the remaining time item. E2: the 25M stream finished (25,000,000 rows); the two-view
   retrain on it is running.
 - E1: the 25M Lichess stream finished (25,000,000 rows); E2 (two-view 256 on 25M +
   own d18 x5) training.
