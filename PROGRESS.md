@@ -1672,7 +1672,18 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   tablebase files). Rollback: V9.8 (480bb2ad). Upload recommendation: V9.9.
   **Honest ladder, V9.9 vs V9.8 (halved clock, 12 games a rung)**: SF@1k **70.8% vs
   62.5%**, SF@2k **41.7% vs 37.5%**, SF@5k **25.0% vs 12.5%**. Every rung up; the
-  2k rung is the one to beat next. PVS at every node: +8 =11 -5 (56.3%) after 24, then +11 =28 -9
+  2k rung is the one to beat next.
+- **S5 on the V9.9 tree**: null move only when the static eval is at or above beta:
+  -3% nodes to depth 8, same moves -- below arena resolution, not tested further.
+  Singular extension of the table move (depth >= 7, verification at half depth with
+  the window 2 cp/ply below the stored score, exclusion carried in extra[ply]):
+  +26% nodes to depth 8 by construction, two of three bench moves/scores change ->
+  arena vs the V9.9 tree + both corpora inside the candidate. Corpora at platform
+  budget: no regression, and one sparring case open since V9 (gauntlet_pgn_2100_002)
+  now avoided. Arena: +7 =12 -5 (54.2%) after 24, then +13 =26 -9 (54.2%) over 48.
+  REJECTED at the bar; the best-scoring search candidate of the day and the only
+  one that fixed a corpus case, so it is the first thing to re-test on top of any
+  eval gain. PVS at every node: +8 =11 -5 (56.3%) after 24, then +11 =28 -9
   (52.1%) over 48. REJECTED: -4.5% nodes on the bench is not enough to show.
   History ordering on (quiets ranked by the from-to history table, clipped below
   the killer rank; -13% nodes to depth 7): +6 =14 -4 (54.2%) after 24, then
@@ -1683,7 +1694,8 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   extension (no bench signal, below even). TT 2^24 entries: dropped on the bench
   alone, -11% nps and 1.36 GB resident against the platform's 2 GB.
 - **E 60-epoch retrain of the V9.8 net (same 25M + own data) vs V9.8: +6 =12 -6
-  (50.0%)** after 24; extended to 48 per protocol, low prior. (First run was void:
+  (50.0%)** after 24; then +9 =27 -12 (46.9%) over 48. REJECTED: more epochs on the
+  same data do nothing (val mae 204.1 vs 204.4). (First run was void:
   the launcher pointed at a scratchpad path for the baseline and every game was a
   crash win; baselines live in the repo root.)
 - **Placement ladder, V9.7**: SF@1k nodes 41.7% (halved clock) / **58.3% at the real
