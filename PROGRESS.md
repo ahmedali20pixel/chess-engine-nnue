@@ -1737,6 +1737,13 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   signature in negamax_nb.py. Killed, outputs discarded, whole tree diffed against
   the candidate, relaunched. Fold rule from now on: rsync the whole candidate,
   diff every package, launch in a separate step.)
+  **Release arena at the real clock vs V9.9: +9 =13 -2 (64%)**; as Black 7 wins by
+  checkmate, 4 draws, 1 loss; as White 2 wins, 9 draws, 1 loss; draw share 54%
+  against 75-83% in the two previous release arenas. **Frozen Sep 7 2026 as V9.11:
+  `v911_baseline/` + `submission_v911.zip` (md5 0c710c63)**, fresh-extraction
+  validation clean (init 7.7 s local, worst reply/clock 0.51). Rollback: V9.9
+  (740ad9bc). V9.10 was never frozen. Upload recommendation: V9.11. Honest ladder
+  for V9.11 running (1k/2k/5k halved, 2k real).
 - **E-diag: is the +/-200 cp correction band compressing the eval? YES.** Measured
   on every 50th row of the 25M set (496k positions, mover-relative, targets as
   trained): 38.9% of oracle labels lie more than 200 cp from material (21.9% of
