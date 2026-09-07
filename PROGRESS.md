@@ -1594,8 +1594,9 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   majority move, 0.36 MB, legality-checked at runtime; hits on Petrov/Ruy Lopez
   positions in the smoke test; arena from GM openings vs the float32 tree running.
 - E1: the 25M Lichess stream is running (14.5M kept after 30 min).
-- Engineer 0 ranking at 5k nodes (halved clock, partial): V9.6 1W 4D 12L, V9.5 1W 2D
-  15L, V9.3 0W 1D 16L -- ordering agrees with the paired arenas (the old instrument
+- Engineer 0 ranking at 5k nodes (halved clock, 24 games each, final): **V9.6 16.7%
+  (shard 1) / V9.5 8.3% and 12.5% / V9.3 4.2% and 0.0%** -- ordering agrees with the
+  paired arenas (the old instrument
   was right about direction, wrong about scale: the UCI_Elo cap injects errors that
   engine opponents do not make). 5k is above our level; 2k nodes is the
   discriminating rung, ladder = 2k / 5k / 10k.
