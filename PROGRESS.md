@@ -1922,9 +1922,13 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   sign 0.786, identical to the base 100M cap-500 net (173.9 / 0.787), so the 40k
   pool positions at x5 do not move the validation set. **Arena vs V9.13: +6 =13 -5
   (52.1%)**: they do not move the games either. Not extended (the two nets are
-  the same net by every measure); the rungs run for the record. The pool-data
+  the same net by every measure); GM rung 60.4% for the record. The pool-data
   lever is closed: the platform's openings are covered by the 100M set, and what
   the pool crawl bought was the instrument, not the training data.
+- **512-hidden cap-500 net on 25M, pool rung: +9 =11 -4 (60.4%)** (V9.12's 256
+  net on 25M: 65.6%; V9.13's 256 on 100M: 66.7%). Capacity alone does not beat
+  data; a 512 net on the 100M set is training (chain vs V9.13 armed) to see
+  whether capacity plus data beats V9.13.
 - **E cap-350 net on 25M**: val mae 185.4; arena +7 =12 -5 (54.2%), GM rung
   +8 =14 -2 (62.5%). Dominated by the 100M cap-500 net; its pool rung runs in the
   chain for the record.
