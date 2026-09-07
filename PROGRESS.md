@@ -1907,7 +1907,10 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   **Release arena at the real clock vs V9.12: +8 =13 -3 (60%). Frozen Sep 7 2026
   as V9.13: `v913_baseline/` + `submission_v913.zip` (md5 683b8054)**, fresh-
   extraction validation clean (init 7.1 s local, worst reply/clock 0.51).
-  Rollback: V9.12 (70ff848b). **Upload recommendation: V9.13.** Three net
+  Rollback: V9.12 (70ff848b). **Upload recommendation: V9.13.** Halved-clock
+  rungs for the record: SF@1k **79.2% (+7 =5 -0)**, SF@5k **37.5% (+1 =7 -4)**,
+  the first version above 25% on the 5k rung (V9.9 25.0, V9.11 16.7, V9.12 16.7).
+  Three net
   releases in one day on top of the speed bundle: V9.11 -> V9.12 (band 500) ->
   V9.13 (100M positions at band 500), each 60-64% over its predecessor at the
   real clock, and V9.13 level with the best on both Stockfish rungs.
