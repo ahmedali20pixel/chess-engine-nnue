@@ -1883,9 +1883,15 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   The two instruments point opposite ways: from GM-book openings the cap-200 net
   is 22 points better over 96 games; from the platform's curated openings the
   cap-500 net is 21 points better over 48, and it beat V9.11 head-to-head 62%.
-  The curated set is what the platform plays. Both pool rungs are being extended
-  to 48 games, and the margin-scaled cap-500 tree (56% on the GM rung) is queued
-  on the pool rung behind them; the upload decision follows the 48-game totals.
+  The curated set is what the platform plays. **48 games each on the pool rung:
+  V9.12 +21 =21 -6 (65.6%), V9.11 +9 =24 -15 (43.7%).** A 22-point gap on 96
+  games, the exact mirror of the GM-book rung. The withdrawal was measured on the
+  wrong openings: eight plies of GM play are quiet positions where a conservative
+  eval holds its own, and the platform never plays them. **V9.12 is the upload
+  again**, the live tree carries its net, and the release gate is now: arena vs
+  the base, the pool rung (primary, 24 games real clock), the GM rung recorded but
+  not decisive. The margin-scaled cap-500 tree is queued on the pool rung as a
+  possible V9.13.
   The 40k pool positions are labelled (depth 18). The pool-matched net (100M +
   own + pool x5, cap 200) now trains first; the cap-500+own run is deferred
   because that band keeps failing the rungs. The 100M cap-500 base net finished
