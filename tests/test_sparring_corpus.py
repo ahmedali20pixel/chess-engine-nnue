@@ -33,9 +33,15 @@ BOUNDARY: set[str] = {
     # depth we reach sees. The choice moves with the depth that completes (V9.8
     # tree: Rd8 at depth 7, g5 under load; V9.9 tree: Ne8 at depth 8 and 9).
     "sp2k_real_v98_pgn_003",
+    # Passed from V9 to V9.9; on the V9.10 tree it repeats under load and avoids
+    # (g1c1, three of three) on a quiet machine: the depth that completes decides.
+    "gauntlet_pgn_2100_006",
+    # Open since V9; the V9.10 tree avoids it (d4d5, three of three) on a quiet
+    # machine and repeats it under load: the same depth boundary, the other way.
+    "gauntlet_pgn_2100_002",
 }
 KNOWN_OPEN: set[str] = {
-    "gauntlet_pgn_2100_002",
+    # gauntlet_pgn_2100_002: open since V9, solved by V9.10's lazy legality (depth).
     "gauntlet_pgn_2100_009",
     "gauntlet_pgn_2400_000",
     "gauntlet_pgn_2400_002",
@@ -63,10 +69,8 @@ KNOWN_OPEN: set[str] = {
     "sp5k_v98_pgn_008",
     "sp5k_v98_pgn_011",
     "sp2k_real_v98_pgn_000",
-    # Regressed by V9.9's reverse futility pruning: the V9.8 tree avoided it at
-    # platform budget (depth 8), the pruned tree repeats it deterministically at the
-    # same depth. Kept as a target for the next search change.
-    "sp2k_real_v98_pgn_005",
+    # sp2k_real_v98_pgn_005: regressed by V9.9's reverse futility at platform depth 8,
+    # recovered by V9.10's lazy legality (the same budget now completes depth 9).
     # V9.9's real-clock losses to SF@2k (all as White, 144-258-ply games played on a
     # drained clock): five mined, four repeated at platform budget. Two of them are
     # taken with 20 s left (002 at ply 166, 010 at ply 80): clock targets first.

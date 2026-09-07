@@ -1672,7 +1672,9 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   tablebase files). Rollback: V9.8 (480bb2ad). Upload recommendation: V9.9.
   **Honest ladder, V9.9 vs V9.8 (halved clock, 12 games a rung)**: SF@1k **70.8% vs
   62.5%**, SF@2k **41.7% vs 37.5%**, SF@5k **25.0% vs 12.5%**. Every rung up; the
-  2k rung is the one to beat next. **SF@2k at the real clock: +1 =6 -5 (33.3%),
+  2k rung is the one to beat next. SF@1k at the real clock: +7 =2 -3 (66.7%; V9.8
+  62.5%), this time 6/6 as White and 1/6 as Black, so the colour splits are noise.
+  **SF@2k at the real clock: +1 =6 -5 (33.3%),
   the same as V9.8** -- and the split is the live pattern again: as White 0 wins,
   2 draws, 4 losses by checkmate; as Black 1 win, 4 draws, 1 loss. Losses mined
   into the sparring corpus. **The four White losses are 144-258-ply games.**
@@ -1699,6 +1701,64 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   much above 1.1 s; the 20 s reserve then holds 8-14 s unspent at the end. The
   formula's late-game spend is 0.65-0.85 s under every setting. Clock work closed:
   the endgame has to be played better at ~1 s a move, which is search and eval.
+- **S6 lazy legality (the profile finding)**: every interior node was generating
+  pseudo-legal moves and then making, testing and unmaking all ~35 of them just to
+  filter the illegal ones, and LMR/futility made and unmade each quiet move again
+  for gives_check. The candidate orders pseudo-legal moves and tests legality on
+  the move it pushes (king attacked after push -> pop, skip); the opponent's check
+  status comes from the pushed position for free; quiescence does the same for
+  captures. Move counts for LMR/futility count legal moves, so the tree is the
+  same: **identical node counts on all bench positions to depth 8 (4,530,040) at
+  1,073,600 nps vs 706,383, +52%**. Stalemate at a depth-0 node not in check is
+  no longer detected (stands pat), as in most engines. Thirty random positions to
+  depth 6: identical scores, nodes and moves. Folded as the V9.10 candidate;
+  corpus at platform budget: two known-open cases now solved by the extra depth
+  (gauntlet_pgn_2100_002, open since V9, and the RFP regression
+  sp2k_real_v98_pgn_005), one case became load-sensitive (gauntlet_pgn_2100_006,
+  boundary). Real-clock release arena vs V9.9 running with the freeze watcher.
+- **E-diag: is the +/-200 cp correction band compressing the eval? YES.** Measured
+  on every 50th row of the 25M set (496k positions, mover-relative, targets as
+  trained): 38.9% of oracle labels lie more than 200 cp from material (21.9% of
+  the equal-material positions, which are 62.5% of all), 21.4% lie beyond 400 and
+  12.3% beyond 600; the equal-material residual's 90th percentile is 467 cp. The
+  shipped V9.9 net has |tanh| > 0.9 on 24.1% of positions (7.6% above 0.99). On
+  equal-material positions where the oracle says |eval| > 300 (10.3% of all), the
+  net gets the sign right 90% of the time but outputs a mean |167| against the
+  oracle's |634|: it cannot say "crushing", only "better". MAE there is 394 vs 136
+  on the rest of the equal-material set. The cap, not the data, bounds a fifth of
+  the middlegame. Action: cap 500 (covers 84% of all labels, 90% of equal-material
+  ones, while a rook-down position still reads negative) trained on the 25M set as
+  a fast read, and the queued 100M 256 run switched to cap 500; the 100M 512 run
+  (cap 200, already at epoch 8) continues as the data-only comparison.
+- **S7 accumulator proposal (user's "true incremental accumulator")**: the premise
+  is stale -- the accumulator has been incremental since V8 (engine_bb/accumulator.py
+  push adds/subtracts the 2-4 changed rows; the files the proposal cites are the
+  retired python-chess engine). Measured on the V9.10 tree: the whole node is
+  0.93 us at 1.07M nps; a forward pass is ~1.3 us, push+pop ~0.9 us of which
+  make+unmake 0.4. What the accumulator still paid for: float64 storage (a 256-value
+  conversion in every forward pass) and a 4 KB copy to a per-ply stack on every
+  push and back on every pop. **cand_acc32**: float32 accumulator, pop reverses the
+  row updates from the undo record, no copy. Gate: 10,000 random-walk positions
+  (1,269 captures, 61 promotions, ep, castling) against a fresh refresh -> max
+  accumulator drift 6e-7, max eval drift 0.001 cp; targeted en-passant / castling /
+  capture-promotion pushes and pops -> 8e-5. Bench depth 8: 769,876 nps vs 671,348
+  (+15%), 6.09 s vs 6.75 s to depth (+10%), tree no longer bit-identical (float32
+  rounding moves a score by 1 cp; +3.5% nodes). Ships inside the next release
+  bundle; a 10% speed change is below arena resolution on its own.
+  Follow-ups from the proposal: hybrid material-only eval off-balance -- NO (the
+  oracle disagrees with material's sign on 14% of lopsided positions; the net
+  matches the oracle there as often as material does and the cap-500 net should do
+  better). King-bucketed accumulator -- already tested (kb16 on 25M: 51%, rejected;
+  runtime with refresh on bucket change exists in cand_kb); revisit only on 100M.
+- **Draw conversion (the user's standing ask)**: the levers that were tested and
+  lost -- contempt, in-tree repetition detection, mop-up, conversion modes -- all
+  tried to *avoid* draws with the same eval. Draws convert when the engine is
+  stronger in the positions where it currently repeats: V9.10's depth and the
+  cap-500 eval (which can say "crushing" where the cap-200 net says "better") are
+  the real levers. One cheap knob re-tested on top of V9.10: the root repetition
+  guard fires at +100 instead of +300 (penalty 80), so a slightly better position
+  is not repeated; halved-clock arena vs the V9.10 tree, scored on result AND
+  draw count.
 - **Stacking test**: singular extensions + the 512 net (two 54% candidates) as one
   candidate vs the V9.9 tree, halved clock: +3 =19 -2 (52.1%). REJECTED without
   extension; two sub-bar positives did not add. Both wait for the 100M nets.
