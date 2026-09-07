@@ -1784,6 +1784,9 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   afternoon, each +62-64% at the real clock over its predecessor: the speed bundle
   and the eval band. Ladder for V9.12 running; a 512-hidden cap-500 net on the 25M
   set training alongside the 100M cap-500 run.
+- **Singular extensions re-tested on the V9.12 tree: +3 =16 -5 (45.8%). REJECTED**
+  (54.2% on V9.9 before). With the faster tree and the wider eval the extension's
+  extra nodes buy nothing; closed.
   The 100M 512 cap-200 run was stopped at epoch 20 (val mae 204.9: cap-bound, no
   better than the 25M 512), and the 100M 256 cap-500 run started in its place;
   its arena compares against the V9.12 tree, so it measures 100M vs 25M at the
