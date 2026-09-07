@@ -1790,6 +1790,21 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   a clean sweep, the 2k rungs are within 12-game noise of each other (second 12 at
   2k halved running). The nine real-clock draws against SF@2k are positions our
   eval holds below +100, where the guard leaves the repetition alone.
+- **Plan after round 49 ("50% is not enough")**. The eval is the lever that moved
+  today (the band alone was +62%), so the eval queue is the plan: (1) 100M cap-500
+  (training, epoch ~8/30); (2) 512-hidden cap-500 on 25M (epoch ~20/30); (3) cap
+  800 and (4) a 64-wide second layer, queued in the training slot; (5) a
+  distribution-matched net: 9,849 unique positions from today's 252 real-clock
+  and ladder games, labelled by Stockfish at depth 18 and weighted x5 on top of the
+  100M set, so the net is trained on the positions our search actually reaches.
+  Each gets the sign gate, the arena vs the V9.12 tree and, if it clears 58%, the
+  real-clock release arena. Search: profile of the V9.12 node -- forward 1.3 us,
+  push+pop 1.0 (make/unmake 0.4), ordering 1.3-1.6 (mergesort + SEE), pseudo
+  generation 0.4-0.6, key 0.2. The forward pass is already vectorised (a
+  transposed second layer and a x4 unroll were both slower); insertion sort
+  in ordering saves 0.4 us per interior node (identical order), ~10% of node
+  time, banked for the next speed bundle. Time: the sharp-position extension is
+  in its real-clock arena and rung.
 - **Singular extensions re-tested on the V9.12 tree: +3 =16 -5 (45.8%). REJECTED**
   (54.2% on V9.9 before). With the faster tree and the wider eval the extension's
   extra nodes buy nothing; closed.
