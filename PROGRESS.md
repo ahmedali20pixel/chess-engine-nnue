@@ -1622,7 +1622,15 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   table move is almost always present), dropped; **LMP-only (from move 4+4*depth at
   depth <= 3) 4.38M (-28%) but the depth-8 move changes on 11/24** -- the culprit in
   the bundle, too aggressive at these margins, dropped for now; **SEE-prune-only
-  5.57M (-8%), same move 23/24** -- arena candidate.
+  5.57M (-8%), same move 23/24** -- arena vs the float32 tree **+4 =15 -5 (47.9%),
+  REJECTED**. Search-aware time extension re-tested at the REAL clock vs V9.7 (its
+  earlier rejection was at the halved clock): **+2 =7 -3 (45.8%), REJECTED**. The
+  selectivity and time tracks are closed for this competition: every lever measured
+  alone is neutral or negative in play at these margins; the search's remaining
+  gains are speed (float32 shipped, staged generation +4% held).
+- **E2**: two-view 256 net on 25M Lichess + own d18 x5 trained (`sparse256_25m_persp`,
+  val 204.4 / 0.757 on the 25M split); layout test OK; arena vs the float32 tree
+  running. E3 (16 king buckets on the same data) encoding.
 - **V9.7 FROZEN (Sep 6)**: `v97_baseline/` == live tree, `submission_v97.zip` md5
   **c9dc82b5** = V9.6 + float32 vectorised forward pass (2x nodes/s) + tablebase
   policy fix. Release arena vs V9.6 +8 =11 -5 (56.3%); fresh-extraction validation
