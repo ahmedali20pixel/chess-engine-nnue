@@ -1901,8 +1901,13 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   **Its arena vs V9.11: +14 =9 -1 (77.1%)**, the strongest head-to-head result of
   any candidate this week. **GM rung: +11 =8 -5 (62.5%)**, level with V9.11's
   64.5% and 20 points above V9.12's 42.7%: the 100M data repairs the wide band's
-  weakness on quiet openings. The pool rung follows; if it matches or beats
-  V9.12's 65.6%, it is the V9.13 candidate (release arena vs V9.12 + pool rung).
+  weakness on quiet openings. **Pool rung: +10 =12 -2 (66.7%)**, level with
+  V9.12's 65.6% and with only two losses. Best on every instrument -> folded as
+  the V9.13 candidate (V9.12 tree, only the net differs): suite + real-clock
+  release arena vs V9.12 with the freeze watcher.
+- **E cap-350 net on 25M**: val mae 185.4; arena +7 =12 -5 (54.2%), GM rung
+  +8 =14 -2 (62.5%). Dominated by the 100M cap-500 net; its pool rung runs in the
+  chain for the record.
 - **Singular extensions re-tested on the V9.12 tree: +3 =16 -5 (45.8%). REJECTED**
   (54.2% on V9.9 before). With the faster tree and the wider eval the extension's
   extra nodes buy nothing; closed.
