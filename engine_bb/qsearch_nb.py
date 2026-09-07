@@ -110,8 +110,17 @@ def quiescence(
             return stand_pat
         if stand_pat > alpha:
             alpha = stand_pat
-        n = core.generate_legal(state, undo, moves, True)
+        n = core.generate_pseudo(state, moves, True)  # legality is tested on push
         if n == 0:
+            # Stalemate at the horizon: with lazy legality the main search no longer
+            # sees it at depth 0, so check it here where it is cheap enough to matter
+            # (the mover has at most three pieces besides the king).
+            stm = int(state[12])
+            if (
+                core.popcount(core.occupancy(state, stm)) <= 4
+                and core.generate_legal(state, undo, moves, False) == 0
+            ):
+                return 0
             return alpha
         kept = 0
         for i in range(n):
@@ -130,14 +139,18 @@ def quiescence(
             kept += 1
 
     _sort_desc(moves, keys, kept)
+    mover = int(state[12])
     for idx in range(kept):
         m = moves[idx]
         accumulator.push(state, undo, m, acc, acc_stack, w1t)
+        if core.is_attacked(state, core.king_square(state, mover), 1 - mover):
+            accumulator.pop(state, undo, acc, w1t)
+            continue  # illegal capture: left the king in check
         score = -quiescence(
             state, undo, acc, acc_stack, -beta, -alpha, ply + 1, nodes, weights,
             correction_weight, scratch_moves, scratch_keys, extended, cap, extra, abort,
         )
-        accumulator.pop(state, undo, acc, acc_stack)
+        accumulator.pop(state, undo, acc, w1t)
         if score >= beta:
             return score
         if score > alpha:

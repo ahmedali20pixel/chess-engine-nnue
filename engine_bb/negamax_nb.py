@@ -206,7 +206,7 @@ def negamax(
             abort, tt, killers, history, weights, correction_weight, extended, cap,
             extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
         )
-        accumulator.pop(state, undo, acc, acc_stack)
+        accumulator.pop(state, undo, acc, w1t)
         if score == -ABORTED or score == ABORTED:
             return ABORTED
         tt_searched = True
@@ -226,20 +226,21 @@ def negamax(
             return best_score
     row = ply if ply < moves_stack.shape[0] else moves_stack.shape[0] - 1
     moves = moves_stack[row]
-    n = core.generate_legal(state, undo, moves, False)
-    if n == 0:
-        return -MATE + ply if in_check else 0
     if depth <= 0:
         return quiescence(
             state, undo, acc, acc_stack, alpha, beta, ply, nodes, weights, correction_weight,
             qmoves, qkeys, extended, cap, extra, abort,
         )
+    # Lazy legality: pseudo-legal moves, ordered; each is tested as it is pushed.
+    n = core.generate_pseudo(state, moves, False)
+    mover = int(state[12])
+    legal = 1 if tt_searched else 0
 
     ordered = order_moves_history(
         state, moves, n, tt_move, int(killers[kp, 0]), int(killers[kp, 1]),
         history if use_history else np.zeros((2, 64, 64), dtype=np.int64),
     )
-    if not tt_searched:
+    if not tt_searched and n > 0:
         best_move = int(ordered[0])
     futile = False
     if use_futility and depth <= 2 and not in_check and abs(alpha) < MATE_THRESHOLD:
@@ -263,24 +264,24 @@ def negamax(
         if tt_searched and move == tt_move:
             continue  # already searched at the staged step
         is_cap = (core.move_flags(move) & core.FLAG_CAPTURE) != 0
-        if (
-            futile
-            and index > 0
-            and not is_cap
-            and core.move_promo(move) == 0
-            and not core.gives_check(state, undo, move)
-        ):
+        accumulator.push(state, undo, move, acc, acc_stack, w1t)
+        if core.is_attacked(state, core.king_square(state, mover), 1 - mover):
+            accumulator.pop(state, undo, acc, w1t)
+            continue  # illegal: left the king in check
+        legal_index = legal  # legal moves before this one, as the old ordering counted
+        legal += 1
+        gives_check = core.in_check(state)
+        quiet = not is_cap and core.move_promo(move) == 0 and not gives_check
+        if futile and legal_index > 0 and quiet:
+            accumulator.pop(state, undo, acc, w1t)
             continue
         reduce = (
             use_lmr
             and depth >= LMR_MIN_DEPTH
-            and index >= LMR_FULL_DEPTH_MOVES
+            and legal_index >= LMR_FULL_DEPTH_MOVES
             and not in_check
-            and core.move_promo(move) == 0
-            and not is_cap
-            and not core.gives_check(state, undo, move)
+            and quiet
         )
-        accumulator.push(state, undo, move, acc, acc_stack, w1t)
         if reduce:
             score = -negamax(
                 state, undo, acc, acc_stack, depth - 2, -alpha - 1, -alpha, ply + 1, nodes,
@@ -299,7 +300,7 @@ def negamax(
                 abort, tt, killers, history, weights, correction_weight, extended, cap,
                 extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
             )
-        accumulator.pop(state, undo, acc, acc_stack)
+        accumulator.pop(state, undo, acc, w1t)
         if score == -ABORTED or score == ABORTED:
             return ABORTED
         if score > best_score:
@@ -317,6 +318,8 @@ def negamax(
                     history[side, core.move_from(move), core.move_to(move)] += depth * depth
             break
 
+    if legal == 0:
+        return -MATE + ply if in_check else 0
     flag = EXACT
     if best_score <= original_alpha:
         flag = UPPER

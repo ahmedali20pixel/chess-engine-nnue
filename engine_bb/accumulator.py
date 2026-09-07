@@ -4,11 +4,13 @@ a move changes at most four of those (moved piece from/to, a capture, a castling
 a promotion), so the sum is kept on the position and updated with a handful of column
 adds and subtracts per make, and restored from a per-ply copy on unmake.
 
-Accumulation is in float64 in both this path and the from-scratch forward pass
-(engine/nn_eval.py), so the two are bit-identical: float64 sums of a few dozen
-float32-representable values are exact, and subtracting a value that was added
-restores the previous sum exactly. The side-to-move and material columns are not
-piece-square terms and are applied at evaluation time."""
+Accumulation is in float32 (the weights' own precision): push adds and subtracts
+the changed rows, pop reverses them from the move recorded in the undo stack, so
+no per-ply copy of the vector is made and the forward pass reads it without
+conversion. Drift from float32 reassociation is far below a centipawn over a
+search (the accumulator is rebuilt from scratch at every root). The side-to-move
+and material columns are not piece-square terms and are applied at evaluation
+time."""
 
 from __future__ import annotations
 
@@ -87,12 +89,8 @@ def push(
     acc_stack: np.ndarray,
     w1t: np.ndarray,
 ) -> None:
-    """core.make plus the accumulator update. Saves the pre-move accumulator on
-    acc_stack[depth] so pop can restore it with a copy."""
-    depth = int(state[18])
-    for j in range(acc.shape[0]):
-        acc_stack[depth, j] = acc[j]
-
+    """core.make plus the accumulator update (acc_stack is unused: pop reverses
+    the update from the undo record instead of restoring a copy)."""
     stm = int(state[12])
     base = 6 * stm
     frm = core.move_from(m)
@@ -124,11 +122,34 @@ def push(
 
 
 @njit(cache=False)
-def pop(state: np.ndarray, undo: np.ndarray, acc: np.ndarray, acc_stack: np.ndarray) -> None:
+def pop(state: np.ndarray, undo: np.ndarray, acc: np.ndarray, w1t: np.ndarray) -> None:
+    """core.unmake plus the exact reverse of push's row updates, read from the
+    undo record (move and captured piece) before the position is restored."""
+    depth = int(state[18]) - 1
+    m = int(undo[depth, 5])
+    stored_capture = int(undo[depth, 0])
     core.unmake(state, undo)
-    depth = int(state[18])
-    for j in range(acc.shape[0]):
-        acc[j] = acc_stack[depth, j]
+    stm = int(state[12])
+    base = 6 * stm
+    frm = core.move_from(m)
+    to = core.move_to(m)
+    promo = core.move_promo(m)
+    flags = core.move_flags(m)
+    moving = core.piece_on(state, frm)
+    _add(acc, w1t, moving * 64 + frm)
+    placed = base + promo if promo else moving
+    _sub(acc, w1t, placed * 64 + to)
+    if flags & core.FLAG_EP:
+        cap_sq = to - 8 if stm == core.WHITE else to + 8
+        _add(acc, w1t, (6 * (1 - stm) + core.PAWN) * 64 + cap_sq)
+    elif stored_capture != core.NO_PIECE:
+        _add(acc, w1t, stored_capture * 64 + to)
+    if flags & core.FLAG_CASTLE:
+        for idx in range(4):
+            if core.CASTLE_KING_TO[idx] == to and core.CASTLE_KING_FROM[idx] == frm:
+                rook = base + core.ROOK
+                _add(acc, w1t, rook * 64 + core.CASTLE_ROOK_FROM[idx])
+                _sub(acc, w1t, rook * 64 + core.CASTLE_ROOK_TO[idx])
 
 
 @njit(cache=False)

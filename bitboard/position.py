@@ -42,8 +42,8 @@ class Position:
         self._moves = np.empty(core.MAX_MOVES, dtype=np.int64)
         # First-layer accumulator of the eval network, kept current by push/pop.
         hidden = int(network.W1T.shape[1]) * (2 if network.PERSPECTIVE else 1)
-        self.acc = np.zeros(hidden, dtype=np.float64)
-        self.acc_stack = np.zeros((core.MAX_UNDO, hidden), dtype=np.float64)
+        self.acc = np.zeros(hidden, dtype=np.float32)
+        self.acc_stack = np.zeros((1, hidden), dtype=np.float32)  # unused since V9.11
         # Per-ply move/key buffers for the compiled quiescence search (no per-node allocation).
         self.qmoves = np.zeros((128, core.MAX_MOVES), dtype=np.int64)
         self.qkeys = np.zeros((128, core.MAX_MOVES), dtype=np.int64)
@@ -168,7 +168,7 @@ class Position:
         accumulator.push(self.state, self.undo, m, self.acc, self.acc_stack, network.W1T)
 
     def pop(self) -> None:
-        accumulator.pop(self.state, self.undo, self.acc, self.acc_stack)
+        accumulator.pop(self.state, self.undo, self.acc, network.W1T)
 
     def is_check(self) -> bool:
         return bool(core.in_check(self.state))
