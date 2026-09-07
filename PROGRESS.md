@@ -1825,6 +1825,18 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   cand_isort, identical node count to depth 8 (5,362,273), +5% nps under load;
   banked for the next speed bundle. Time: the sharp-position extension is in its
   real-clock arena and rung.
+- **E 512-hidden cap-500 net on 25M (30 epochs): val mae 172.2, sign 0.784** (the best
+  validation numbers of any net). Its 24-game arena (+8 =12 -4, 58.3%) is void: the
+  candidate reference was switched from the V9.12 tree to V9.11 four minutes after
+  the arena started, so the opponent changed mid-run. It goes straight to the new
+  gate, 24 real-clock games on the SF@2k rung (V9.11: 64.5% over 48); a clean arena
+  vs V9.11 only if it holds there.
+- **Pool crawl (browser)**: the site embeds each finished game's PGN (start FEN,
+  every move with clocks) in the game page and gives each team a page listing all
+  its games; an in-page crawler walks the top 80 teams plus ours (about 3,000
+  games) and the user approved the single download of the assembled file.
+  `analysis/pool/summarize.py` turns it into results, move-time profiles, the
+  curated start positions and our record per opponent.
 - **Singular extensions re-tested on the V9.12 tree: +3 =16 -5 (45.8%). REJECTED**
   (54.2% on V9.9 before). With the faster tree and the wider eval the extension's
   extra nodes buy nothing; closed.
