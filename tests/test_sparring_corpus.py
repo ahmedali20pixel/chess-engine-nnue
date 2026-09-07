@@ -50,6 +50,15 @@ KNOWN_OPEN: set[str] = {
     "gauntlet93_pgn_2400_010",
     # V9.5's single loss at 2400 (repeated at platform budget)
     "gauntlet95_pgn_2400_011",
+    # V9.8's losses on the honest ladder (full-strength Stockfish limited to 5k nodes
+    # at the halved clock, 2k nodes at the real clock): fifteen mined, five repeated at
+    # platform budget. Two of them are opening decisions taken with a nearly full
+    # clock (5k_005 at ply 9, 2k_real_000 at ply 6): eval targets, not clock targets.
+    "sp5k_v98_pgn_001",
+    "sp5k_v98_pgn_005",
+    "sp5k_v98_pgn_008",
+    "sp5k_v98_pgn_011",
+    "sp2k_real_v98_pgn_000",
 }
 
 
