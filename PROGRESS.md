@@ -1749,7 +1749,10 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   is the platform's clock and moved +29 points, in line with the release arena;
   the halved-clock 2k drop is either the dice (12 games) or the +100 repetition
   guard declining draws it should take against a stronger opponent at shallow
-  depth. Second 12 running on both 2k rungs to tell them apart.
+  depth. **Second 12: halved 54.2%, real 70.8%. Pooled 24 games: SF@2k halved
+  37.5% (+4 =10 -10; the first 12 were the dice), SF@2k at the real clock 66.7%
+  (+11 =10 -3) against V9.9's 33.3%.** The real-clock gain is real; the halved
+  rung is unchanged from V9.8/V9.9.
 - **E-diag: is the +/-200 cp correction band compressing the eval? YES.** Measured
   on every 50th row of the 25M set (496k positions, mover-relative, targets as
   trained): 38.9% of oracle labels lie more than 200 cp from material (21.9% of
