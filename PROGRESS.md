@@ -1807,8 +1807,13 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
 - **C3 sharp-position extension (score-drop trigger, depth >= 6, one extra budget
   capped at a clock eighth)**: real-clock arena vs V9.12 +7 =11 -6 (52.1%), and
   **66.7% (+6 =4 -2) on the real-clock 2k rung** on V9.12's first-12 seed (V9.12:
-  54.2%). Extended to 48 arena games and 24 rung games; folds with the banked
-  insertion sort if the pooled arena holds at or above 55% and the rung stays ahead.
+  54.2%). Extended: **48-game arena vs V9.12 +13 =27 -8 (55.2%); 24-game rung
+  +10 =10 -4 (62.5%) against V9.12's own 42.7% over 48 on the same instrument.**
+  The extension lifts the cap-500 tree by ~20 points against Stockfish: the
+  positions where that net is over-optimistic are the ones where a score drop
+  between iterations buys the extra time. Being re-tested on the V9.11 base
+  (24 real-clock games vs V9.11 + 24 rung games); if it holds there it folds with
+  the insertion sort as V9.13.
 - **Plan after round 49 ("50% is not enough")**. The eval is the lever that moved
   today (the band alone was +62%), so the eval queue is the plan: (1) 100M cap-500
   (training, epoch ~8/30); (2) 512-hidden cap-500 on 25M (epoch ~20/30); (3) cap
