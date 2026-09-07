@@ -1917,9 +1917,11 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
 - **E pool-matched net at cap 200 (100M + own + 40k top-bot positions x5)**: arena
   vs V9.13 **+0 =13 -11 (27.1%)**. Against the cap-500 100M net the band decides,
   not the pool data: a cap-200 net cannot express what V9.13 sees in the sharp
-  positions, however well it knows them. REJECTED; the cap-500 pool-augmented
-  net (training next) is the one that can tell whether the pool positions add
-  anything on top of the band.
+  positions, however well it knows them. REJECTED (GM rung 52.1%, pool rung
+  52.1% for the record). The cap-500 pool-augmented net finished: val mae 173.6,
+  sign 0.786, identical to the base 100M cap-500 net (173.9 / 0.787), so the 40k
+  pool positions at x5 do not move the validation set; its arena vs V9.13, GM
+  rung and pool rung decide whether they move the games.
 - **E cap-350 net on 25M**: val mae 185.4; arena +7 =12 -5 (54.2%), GM rung
   +8 =14 -2 (62.5%). Dominated by the 100M cap-500 net; its pool rung runs in the
   chain for the record.
