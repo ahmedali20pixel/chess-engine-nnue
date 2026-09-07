@@ -1646,7 +1646,11 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   -8 (51.0%) over 48. REJECTED** -- king buckets are worth nothing measurable at this
   data size and hidden width; the king-relative line is closed for this
   competition. Next eval item: the same 25M two-view recipe for 60 epochs
-  (validation was still improving at 30).
+  (validation was still improving at 30), training.
+- **V9.8 soak**: 20/20 vs greedy by checkmate, no failed terminations. **Ladder, V9.8
+  vs V9.7**: SF@1k halved **62.5% vs 41.7%**, SF@1k real clock **62.5% vs 58.3%**,
+  SF@2k **37.5% vs 20.8%**. The first version to beat the 1k rung, and about +100
+  Elo on the honest instrument over V9.7.
 - **Placement ladder, V9.7**: SF@1k nodes 41.7% (halved clock) / **58.3% at the real
   clock** (+5 =4 -3), SF@2k nodes **+0 =5 -7 (20.8%)**, SF@5k **+1 =2 -9 (16.7%)**.
   Against a fixed-node opponent the real clock helps us (more depth on our side
