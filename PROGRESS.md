@@ -1890,8 +1890,10 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   eval holds its own, and the platform never plays them. **V9.12 is the upload
   again**, the live tree carries its net, and the release gate is now: arena vs
   the base, the pool rung (primary, 24 games real clock), the GM rung recorded but
-  not decisive. The margin-scaled cap-500 tree is queued on the pool rung as a
-  possible V9.13.
+  not decisive. The margin-scaled cap-500 tree on the pool rung: +8 =7 -9 (47.9%)
+  against V9.12's 65.6% -- the wider margins that helped on quiet openings cost
+  depth where the curated positions are sharp. REJECTED; the pruning margins
+  stay as they are.
   The 40k pool positions are labelled (depth 18). The pool-matched net (100M +
   own + pool x5, cap 200) now trains first; the cap-500+own run is deferred
   because that band keeps failing the rungs. The 100M cap-500 base net finished
