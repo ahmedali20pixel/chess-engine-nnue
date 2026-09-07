@@ -67,6 +67,13 @@ KNOWN_OPEN: set[str] = {
     # platform budget (depth 8), the pruned tree repeats it deterministically at the
     # same depth. Kept as a target for the next search change.
     "sp2k_real_v98_pgn_005",
+    # V9.9's real-clock losses to SF@2k (all as White, 144-258-ply games played on a
+    # drained clock): five mined, four repeated at platform budget. Two of them are
+    # taken with 20 s left (002 at ply 166, 010 at ply 80): clock targets first.
+    "sp2k_real_v99_pgn_002",
+    "sp2k_real_v99_pgn_007",
+    "sp2k_real_v99_pgn_008",
+    "sp2k_real_v99_pgn_010",
 }
 
 
