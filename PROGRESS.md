@@ -1879,6 +1879,10 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   taking a rook into a trapped knight (+82 vs -227), 15...Qa6?? into a lost queen
   trade. This is what the curated set exposes: sharp, unbalanced positions our
   net has never seen enough of, which is exactly the pool-matched net's job.
+  The 40k pool positions are labelled (depth 18). The pool-matched net (100M +
+  own + pool x5, cap 200) now trains first; the cap-500+own run is deferred
+  because that band keeps failing the rungs. The 100M cap-500 base net finished
+  (val mae 173.9, sign 0.787) and is in its chain: arena vs V9.11, SF rung, pool rung.
 - **Singular extensions re-tested on the V9.12 tree: +3 =16 -5 (45.8%). REJECTED**
   (54.2% on V9.9 before). With the faster tree and the wider eval the extension's
   extra nodes buy nothing; closed.
