@@ -2027,6 +2027,10 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   +/-50 cp all game, one 82 cp slip (39.Qb2), the threefold from a perpetual
   correct (0.00 by Stockfish from move 40). No decisive error in three games;
   30-35 s left in each.
+- **Sharp-position extension on V9.13 (Sep 8)**: real-clock arena vs V9.13 +1 =21 -2
+  (47.9%), pool rung +7 =13 -4 (56.3%) against V9.13's 66.7%. REJECTED. The
+  extension only ever helped the 25M cap-500 tree, whose specific weakness the
+  100M data removed. Time management is closed: the formula stays as it is.
 - **Draw conversion (the user's standing ask)**: the levers that were tested and
   lost -- contempt, in-tree repetition detection, mop-up, conversion modes -- all
   tried to *avoid* draws with the same eval. Draws convert when the engine is
