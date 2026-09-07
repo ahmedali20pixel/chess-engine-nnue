@@ -1507,6 +1507,15 @@ numba (a fixed-size table), which is a different project than a port.
   paired arena and the extra progress terms have no draw-count to improve at this
   level, so `cand_convert` is shelved. Residual draws are in paired play between
   near-equal nets and against Stockfish-2400, which is not a conversion problem.
+- **S3 staged move generation** (`cand_stage`): a table move is validated by a new
+  `core.is_pseudo_legal` (canonical encoding, piece/target/path/pawn/castling rules;
+  differential test: 134,131 legal moves over 6,000 positions all accepted, 246
+  pseudo-legal-but-illegal moves all caught by `is_legal`, foreign-position moves
+  included) and searched before generating the node's moves; a cutoff skips
+  generation and ordering. Bench: tree identical (6,066,985 vs 6,067,401 nodes, same
+  move 24/24), **11.42 s vs 11.93 s (+4%)**. Smaller than hoped: ordering is already
+  cheap and only cutoff nodes benefit. Kept as a safe speed item to bundle with the
+  next accepted search change rather than spend its own arena on 4%.
 - **Conversion mode (Engineer 4) measured and closed.** A decisive-advantage
   extension keyed on material cannot fire where it matters: the round-19 and
   round-40 mate-in-N positions are only +200 / +300 in material (the advantage is
