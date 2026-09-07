@@ -1927,8 +1927,13 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   the pool crawl bought was the instrument, not the training data.
 - **512-hidden cap-500 net on 25M, pool rung: +9 =11 -4 (60.4%)** (V9.12's 256
   net on 25M: 65.6%; V9.13's 256 on 100M: 66.7%). Capacity alone does not beat
-  data; a 512 net on the 100M set is training (chain vs V9.13 armed) to see
-  whether capacity plus data beats V9.13.
+  data. **512 net on the 100M set: val mae 172.0 / sign 0.789 (the best numbers
+  of any net), arena vs V9.13 +3 =14 -7 (41.7%). REJECTED.** The doubled
+  accumulator costs about a tenth of the node rate and the better eval does not
+  buy it back at this depth; its rungs run for the record. Capacity is closed at
+  256 for this search speed. Remaining eval levers: none queued -- V9.13 is the
+  end of the Sep 7 line; the next gains need a different feature set or a
+  faster forward pass, both multi-day work.
 - **E cap-350 net on 25M**: val mae 185.4; arena +7 =12 -5 (54.2%), GM rung
   +8 =14 -2 (62.5%). Dominated by the 100M cap-500 net; its pool rung runs in the
   chain for the record.
