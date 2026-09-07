@@ -1871,6 +1871,13 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   here (every net chain now ends with it), and the pool-matched net -- 100M
   positions plus the 40k top-bot middlegame positions labelled at depth 18,
   trained at the release band of 200 -- is the candidate aimed at it.
+  **The nine pool-rung losses are opening mistakes, not clock**: first errors at
+  plies 5, 8, 16, 19, 28, 35, 37 (and two later) with 45-103 s on the clock.
+  Three repeat deterministically at platform budget and are now known-open corpus
+  targets: 9.Qe2 where 9.Nh3 develops (+38 vs -139 by Stockfish), 11...Nxh1??
+  taking a rook into a trapped knight (+82 vs -227), 15...Qa6?? into a lost queen
+  trade. This is what the curated set exposes: sharp, unbalanced positions our
+  net has never seen enough of, which is exactly the pool-matched net's job.
 - **Singular extensions re-tested on the V9.12 tree: +3 =16 -5 (45.8%). REJECTED**
   (54.2% on V9.9 before). With the faster tree and the wider eval the extension's
   extra nodes buy nothing; closed.

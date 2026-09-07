@@ -78,6 +78,15 @@ KNOWN_OPEN: set[str] = {
     "sp2k_real_v99_pgn_007",
     "sp2k_real_v99_pgn_008",
     "sp2k_real_v99_pgn_010",
+    # V9.11's losses to SF@2k at the real clock from the platform's crawled curated
+    # openings (the "pool rung", 39.6% against 64.5% from the GM book). Nine mined,
+    # three repeated at platform budget, all three in the opening with a nearly full
+    # clock: 9.Qe2 instead of the developing 9.Nh3 (s920_010, ply 5), 11...Nxh1??
+    # grabbing the exchange into a lost knight (s921_011, ply 8), 15...Qa6?? into a
+    # lost queen trade (s920_001). Opening judgement in sharp positions, not clock.
+    "pool_rung_v911_s920_pgn_001",
+    "pool_rung_v911_s920_pgn_010",
+    "pool_rung_v911_s921_pgn_011",
 }
 
 
