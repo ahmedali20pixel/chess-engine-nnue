@@ -1784,6 +1784,12 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   afternoon, each +62-64% at the real clock over its predecessor: the speed bundle
   and the eval band. Ladder for V9.12 running; a 512-hidden cap-500 net on the 25M
   set training alongside the 100M cap-500 run.
+- **Honest ladder, V9.12 (12 games a rung)**: SF@1k halved **91.7% (+10 =2 -0)**,
+  SF@2k halved 41.7%, SF@5k 16.7%, SF@2k at the real clock 54.2% (+2 =9 -1, nine
+  draws). Against V9.11's 66.7 / 37.5 (24) / 16.7 / 66.7 (24): the 1k rung is now
+  a clean sweep, the 2k rungs are within 12-game noise of each other (second 12 at
+  2k halved running). The nine real-clock draws against SF@2k are positions our
+  eval holds below +100, where the guard leaves the repetition alone.
 - **Singular extensions re-tested on the V9.12 tree: +3 =16 -5 (45.8%). REJECTED**
   (54.2% on V9.9 before). With the faster tree and the wider eval the extension's
   extra nodes buy nothing; closed.
