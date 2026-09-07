@@ -1507,6 +1507,15 @@ numba (a fixed-size table), which is a different project than a port.
   paired arena and the extra progress terms have no draw-count to improve at this
   level, so `cand_convert` is shelved. Residual draws are in paired play between
   near-equal nets and against Stockfish-2400, which is not a conversion problem.
+- **Conversion mode (Engineer 4) measured and closed.** A decisive-advantage
+  extension keyed on material cannot fire where it matters: the round-19 and
+  round-40 mate-in-N positions are only +200 / +300 in material (the advantage is
+  tactical), and the net's capped correction cannot see it either. Extending the
+  full ply there multiplied nodes to depth 8 by nine; a checks-only extension at the
+  horizon keyed on material never triggered; horizon checks everywhere cost **+9%
+  nodes and +20% time** to depth 8 for one extra corpus case (round16_ba7 -> h6) and
+  lost another back (round19_h4). Not shipped: depth buys conversion more cheaply.
+  (The float32 tree already solves round19_h4 and round19_g5 at platform budget.)
 - **Speed: the forward pass was the hot spot and was not vectorised.** Per-node cost
   breakdown (microbenchmarks, two-view tree): forward **4.9 us**, generate 1.9-2.7,
   order 1.5-2.1, push+pop 1.0, SEE 0.2, in_check 0.1. A first float32 attempt with
