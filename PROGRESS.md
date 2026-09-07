@@ -1698,10 +1698,13 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   one that fixed a corpus case, so it is the first thing to re-test on top of any
   eval gain.
 - **E 512-hidden two-view net on the 25M set (40 epochs, val mae 203.1 vs 204.4 for
-  the 256)**: +7 =11 -6 (52.1%) after 24 vs the V9.9 tree, extended to 48. Bench
-  467k nps inside the candidate (the doubled accumulator costs about a tenth).
-- **Data**: streaming a 100M-position Lichess eval extract (4x the current set); the
-  next net trains on it with the width the 512 arena decides. PVS at every node: +8 =11 -5 (56.3%) after 24, then +11 =28 -9
+  the 256)**: +7 =11 -6 (52.1%) after 24 vs the V9.9 tree, then +15 =22 -11
+  (54.2%) over 48. REJECTED at the bar, but positive with the ~10% nps cost of the
+  doubled accumulator already paid, so capacity is not wasted at this data size.
+- **Data**: streaming a 100M-position Lichess eval extract (4x the current set).
+  Trainer rewritten to stream + encode in parallel with int16 indices (commit
+  cd378d9): 100M fits in ~8 GB. Two runs queued on it, 512 hidden first, then 256,
+  each followed by its own arena vs the V9.9 tree. PVS at every node: +8 =11 -5 (56.3%) after 24, then +11 =28 -9
   (52.1%) over 48. REJECTED: -4.5% nodes on the bench is not enough to show.
   History ordering on (quiets ranked by the from-to history table, clipped below
   the killer rank; -13% nodes to depth 7): +6 =14 -4 (54.2%) after 24, then
