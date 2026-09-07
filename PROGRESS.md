@@ -1649,8 +1649,37 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   (validation was still improving at 30), training.
 - **V9.8 soak**: 20/20 vs greedy by checkmate, no failed terminations. **Ladder, V9.8
   vs V9.7**: SF@1k halved **62.5% vs 41.7%**, SF@1k real clock **62.5% vs 58.3%**,
-  SF@2k **37.5% vs 20.8%**. The first version to beat the 1k rung, and about +100
-  Elo on the honest instrument over V9.7.
+  SF@2k **37.5% vs 20.8%**, SF@2k real clock 33.3%, SF@5k 12.5% (V9.7 16.7%). The
+  first version to beat the 1k rung, and about +100 Elo on the honest instrument
+  over V9.7 at the rungs that discriminate. Ladder losses mined into the corpus.
+- **S3 staged move generation vs V9.8: +5 =19 -0 (60.4%) halved, then +2 =17 -5
+  (43%) at the real clock. No V9.9 freeze.** Pooled 48 games +7 =36 -5 (52%): the
+  change is tree-identical at fixed depth (same node counts on the bench) and only
+  saves the generation on table-move cutoffs, so the arena cannot resolve it either
+  way. Kept in the live tree as a speed change; it ships only inside the next
+  candidate that clears the real-clock release arena against V9.8, never alone.
+  Lesson (third time): a 24-game halved-clock result between 55% and 65% is noise
+  for a speed-only change; bench it, do not arena it.
+- **S4 reverse futility pruning vs the live tree: +6 =16 -2 (58.3%)** (static eval
+  minus 110 cp per ply at or above beta at depth <= 3, not in check, no mate
+  scores; -25% nodes to depth 7 on the bench, same moves). Meets the bar -> folded;
+  **release arena at the real clock vs V9.8: +5 =18 -1 (58%)** for staged generation
+  + RFP together -> V9.9. One sparring case regressed deterministically at platform
+  depth 8 (sp2k_real_v98_pgn_005, avoided again at depth 10); listed as known open,
+  the rest of the 53-test suite unchanged. PVS at every node: +8 =11 -5 (56.3%) after 24, then +11 =28 -9
+  (52.1%) over 48. REJECTED: -4.5% nodes on the bench is not enough to show.
+  History ordering on (quiets ranked by the from-to history table, clipped below
+  the killer rank; -13% nodes to depth 7): +6 =14 -4 (54.2%) after 24, then
+  +9 =31 -8 (51.0%) over 48. REJECTED. Counter-move heuristic on top of it:
+  +5 =14 -5 (50.0%), REJECTED with its base. Fewer nodes to a fixed depth keeps
+  failing to become games: the ordering lever is spent at this eval.
+  Aged depth-preferred TT replacement: +5 =13 -6 (47.9%), REJECTED without
+  extension (no bench signal, below even). TT 2^24 entries: dropped on the bench
+  alone, -11% nps and 1.36 GB resident against the platform's 2 GB.
+- **E 60-epoch retrain of the V9.8 net (same 25M + own data) vs V9.8: +6 =12 -6
+  (50.0%)** after 24; extended to 48 per protocol, low prior. (First run was void:
+  the launcher pointed at a scratchpad path for the baseline and every game was a
+  crash win; baselines live in the repo root.)
 - **Placement ladder, V9.7**: SF@1k nodes 41.7% (halved clock) / **58.3% at the real
   clock** (+5 =4 -3), SF@2k nodes **+0 =5 -7 (20.8%)**, SF@5k **+1 =2 -9 (16.7%)**.
   Against a fixed-node opponent the real clock helps us (more depth on our side

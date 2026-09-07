@@ -38,6 +38,10 @@ LMR_FULL_DEPTH_MOVES = 3
 # searched when the static eval plus a margin cannot reach alpha. Standard; gated.
 FUTILITY_MARGIN_1 = 200
 FUTILITY_MARGIN_2 = 450
+# Reverse futility (static beta pruning): near the leaves, a static eval that beats
+# beta by a depth-scaled margin is returned without searching. Standard; gated.
+RFP_MAX_DEPTH = 3
+RFP_MARGIN = 110
 ABORTED = -INF - 1  # sentinel: abort flag seen, result invalid
 
 TT_BITS = 22
@@ -143,6 +147,28 @@ def negamax(
                 return tt_score
 
     in_check = core.in_check(state)
+    w1t = weights[0]
+    static = 0
+    have_static = False
+    if (
+        use_futility
+        and 0 < depth <= RFP_MAX_DEPTH
+        and not in_check
+        and abs(beta) < MATE_THRESHOLD
+    ):
+        if extended:
+            output, material = forward_ext(
+                state, acc, extra, w1t, weights[1], weights[2], weights[3], weights[4], cap
+            )
+        else:
+            output, material = forward_from_accumulator(
+                state, acc, w1t, weights[1], weights[2], weights[3], weights[4], cap
+            )
+        white_score = material + correction_weight * (output - material)
+        static = int(white_score if int(state[12]) == 0 else -white_score)
+        have_static = True
+        if static - RFP_MARGIN * depth >= beta:
+            return static
 
     if (
         depth >= NULL_MOVE_MIN_DEPTH
@@ -163,44 +189,79 @@ def negamax(
         if null_score >= beta:
             return null_score
 
+    if in_check and ply + 1 < killers.shape[0]:
+        depth += 1  # check extension (moved ahead of the staged table move)
+    kp = ply if ply < killers.shape[0] else killers.shape[0] - 1
+    original_alpha = alpha
+    best_score = -INF
+    best_move = 0
+    tt_searched = False
+    stage_tt = depth > 0 and tt_move != 0 and core.is_pseudo_legal(state, tt_move)
+    if stage_tt and core.is_legal(state, undo, tt_move):
+        # Staged generation: search the table move before generating anything. A
+        # cutoff here skips move generation and ordering for the whole node.
+        accumulator.push(state, undo, tt_move, acc, acc_stack, w1t)
+        score = -negamax(
+            state, undo, acc, acc_stack, depth - 1, -beta, -alpha, ply + 1, nodes,
+            abort, tt, killers, history, weights, correction_weight, extended, cap,
+            extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
+        )
+        accumulator.pop(state, undo, acc, acc_stack)
+        if score == -ABORTED or score == ABORTED:
+            return ABORTED
+        tt_searched = True
+        best_score = score
+        best_move = tt_move
+        if score > alpha:
+            alpha = score
+        if alpha >= beta:
+            if (core.move_flags(tt_move) & core.FLAG_CAPTURE) == 0:
+                if killers[kp, 0] != tt_move:
+                    killers[kp, 1] = killers[kp, 0]
+                    killers[kp, 0] = tt_move
+                if use_history:
+                    side = int(state[12])
+                    history[side, core.move_from(tt_move), core.move_to(tt_move)] += depth * depth
+            tt_store(tt, key, depth, _store_score(best_score, ply), LOWER, best_move)
+            return best_score
     row = ply if ply < moves_stack.shape[0] else moves_stack.shape[0] - 1
     moves = moves_stack[row]
     n = core.generate_legal(state, undo, moves, False)
     if n == 0:
         return -MATE + ply if in_check else 0
-    if in_check and ply + 1 < killers.shape[0]:
-        depth += 1
     if depth <= 0:
         return quiescence(
             state, undo, acc, acc_stack, alpha, beta, ply, nodes, weights, correction_weight,
             qmoves, qkeys, extended, cap, extra, abort,
         )
 
-    kp = ply if ply < killers.shape[0] else killers.shape[0] - 1
     ordered = order_moves_history(
         state, moves, n, tt_move, int(killers[kp, 0]), int(killers[kp, 1]),
         history if use_history else np.zeros((2, 64, 64), dtype=np.int64),
     )
-    original_alpha = alpha
-    best_score = -INF
-    best_move = int(ordered[0])
-    w1t = weights[0]
+    if not tt_searched:
+        best_move = int(ordered[0])
     futile = False
     if use_futility and depth <= 2 and not in_check and abs(alpha) < MATE_THRESHOLD:
         margin = FUTILITY_MARGIN_1 if depth == 1 else FUTILITY_MARGIN_2
-        w2 = weights[1]
-        b2 = weights[2]
-        w3 = weights[3]
-        b3 = weights[4]
-        if extended:
-            output, material = forward_ext(state, acc, extra, w1t, w2, b2, w3, b3, cap)
-        else:
-            output, material = forward_from_accumulator(state, acc, w1t, w2, b2, w3, b3, cap)
-        white_score = material + correction_weight * (output - material)
-        static = int(white_score if int(state[12]) == 0 else -white_score)
+        if not have_static:
+            w2 = weights[1]
+            b2 = weights[2]
+            w3 = weights[3]
+            b3 = weights[4]
+            if extended:
+                output, material = forward_ext(state, acc, extra, w1t, w2, b2, w3, b3, cap)
+            else:
+                output, material = forward_from_accumulator(
+                    state, acc, w1t, w2, b2, w3, b3, cap
+                )
+            white_score = material + correction_weight * (output - material)
+            static = int(white_score if int(state[12]) == 0 else -white_score)
         futile = static + margin <= alpha
     for index in range(n):
         move = int(ordered[index])
+        if tt_searched and move == tt_move:
+            continue  # already searched at the staged step
         is_cap = (core.move_flags(move) & core.FLAG_CAPTURE) != 0
         if (
             futile

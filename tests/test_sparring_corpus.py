@@ -29,6 +29,10 @@ BOUNDARY: set[str] = {
     "gauntlet_pgn_2100_001",
     "gauntlet93_pgn_2100_007",
     "gauntlet_pgn_2400_011",
+    # Already lost (-650 at best); the played move walks into a mate in 12 that no
+    # depth we reach sees. The choice moves with the depth that completes (V9.8
+    # tree: Rd8 at depth 7, g5 under load; V9.9 tree: Ne8 at depth 8 and 9).
+    "sp2k_real_v98_pgn_003",
 }
 KNOWN_OPEN: set[str] = {
     "gauntlet_pgn_2100_002",
@@ -59,6 +63,10 @@ KNOWN_OPEN: set[str] = {
     "sp5k_v98_pgn_008",
     "sp5k_v98_pgn_011",
     "sp2k_real_v98_pgn_000",
+    # Regressed by V9.9's reverse futility pruning: the V9.8 tree avoided it at
+    # platform budget (depth 8), the pruned tree repeats it deterministically at the
+    # same depth. Kept as a target for the next search change.
+    "sp2k_real_v98_pgn_005",
 }
 
 

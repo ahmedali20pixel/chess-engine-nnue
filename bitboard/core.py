@@ -632,6 +632,95 @@ def generate_legal(s: np.ndarray, undo: np.ndarray, out: np.ndarray, captures_on
 
 
 @njit(cache=False)
+def is_pseudo_legal(s: np.ndarray, m: int) -> bool:
+    """Would generate_pseudo produce this exact move (same from, to, promotion and
+    flags) for the side to move? Used to trust a transposition-table move before the
+    move list is generated; is_legal then settles king safety."""
+    stm = int(s[12])
+    them = 1 - stm
+    base = 6 * stm
+    frm = move_from(m)
+    to = move_to(m)
+    promo = move_promo(m)
+    flags = move_flags(m)
+    if frm == to or frm < 0 or frm > 63 or to < 0 or to > 63:
+        return False
+    if encode(frm, to, promo, flags) != m:
+        return False  # stray bits: not a move the generator could have produced
+    piece = piece_on(s, frm)
+    if piece == NO_PIECE or piece // 6 != stm:
+        return False
+    kind = piece % 6
+    own = occupancy(s, stm)
+    enemy = occupancy(s, them)
+    occupied = own | enemy
+    to_bit = bit(to)
+    if to_bit & own:
+        return False
+    is_enemy = (to_bit & enemy) != ZERO
+    if flags & FLAG_CASTLE:
+        if kind != KING:
+            return False
+        rights = int(s[13])
+        for i in range(2):
+            idx = 2 * stm + i
+            if CASTLE_KING_FROM[idx] != frm or CASTLE_KING_TO[idx] != to:
+                continue
+            if rights & (1 << idx) == 0 or (CASTLE_EMPTY[idx] & occupied):
+                return False
+            if bit(CASTLE_ROOK_FROM[idx]) & s[base + ROOK] == ZERO:
+                return False
+            if is_attacked(s, CASTLE_KING_FROM[idx], them):
+                return False
+            if is_attacked(s, CASTLE_SAFE_A[idx], them) or is_attacked(s, CASTLE_SAFE_B[idx], them):
+                return False
+            return promo == 0 and flags == FLAG_CASTLE
+        return False
+    if kind == PAWN:
+        fwd = 8 if stm == WHITE else -8
+        promo_rank = RANK_8 if stm == WHITE else RANK_1
+        on_promo = (to_bit & promo_rank) != ZERO
+        if on_promo != (promo != 0):
+            return False
+        if promo != 0 and (promo < KNIGHT or promo > QUEEN):
+            return False
+        if flags & FLAG_EP:
+            ep = int(s[14])
+            return (
+                ep != NO_SQUARE and to == ep and flags == (FLAG_CAPTURE | FLAG_EP) and promo == 0
+                and (PAWN_ATTACKS[stm, frm] & to_bit) != ZERO
+            )
+        if flags & FLAG_CAPTURE:
+            return (
+                is_enemy
+                and (PAWN_ATTACKS[stm, frm] & to_bit) != ZERO
+                and (flags & ~FLAG_CAPTURE) == 0
+            )
+        if to == frm + fwd:
+            return not (to_bit & occupied) and flags == 0
+        if flags == FLAG_DOUBLE and to == frm + 2 * fwd:
+            start_rank = RANK_2 if stm == WHITE else RANK_7
+            return (
+                (bit(frm) & start_rank) != ZERO
+                and not (bit(frm + fwd) & occupied)
+                and not (to_bit & occupied)
+            )
+        return False
+    # pieces: flags must be exactly capture-or-not, no promotion
+    if promo != 0 or (flags & ~FLAG_CAPTURE) != 0 or ((flags & FLAG_CAPTURE) != 0) != is_enemy:
+        return False
+    if kind == KNIGHT:
+        return bool((KNIGHT_ATTACKS[frm] & to_bit) != ZERO)
+    if kind == KING:
+        return bool((KING_ATTACKS[frm] & to_bit) != ZERO)
+    if kind == BISHOP:
+        return bool((bishop_attacks(frm, occupied) & to_bit) != ZERO)
+    if kind == ROOK:
+        return bool((rook_attacks(frm, occupied) & to_bit) != ZERO)
+    return bool(((bishop_attacks(frm, occupied) | rook_attacks(frm, occupied)) & to_bit) != ZERO)
+
+
+@njit(cache=False)
 def is_legal(s: np.ndarray, undo: np.ndarray, m: int) -> bool:
     stm = int(s[12])
     make(s, undo, m)
