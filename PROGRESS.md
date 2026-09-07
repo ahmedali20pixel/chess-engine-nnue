@@ -1774,7 +1774,13 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   real-position test being the one that carries weight). **Arena vs the V9.9 tree,
   halved clock: +10 =11 -3 (64.6%)**, the best net result since the 25M data jump.
   Folded into the V9.11 tree as the V9.12 candidate; suite (55 tests OK, no corpus
-  change) + real-clock release arena vs V9.11.
+  change). **Release arena at the real clock vs V9.11: +8 =14 -2 (62%). Frozen
+  Sep 7 2026 as V9.12: `v912_baseline/` + `submission_v912.zip` (md5 70ff848b)**,
+  fresh-extraction validation clean (init 7.6 s local, worst reply/clock 0.51).
+  Rollback: V9.11 (0c710c63). Upload recommendation: V9.12. Two releases in one
+  afternoon, each +62-64% at the real clock over its predecessor: the speed bundle
+  and the eval band. Ladder for V9.12 running; a 512-hidden cap-500 net on the 25M
+  set training alongside the 100M cap-500 run.
   The 100M 512 cap-200 run was stopped at epoch 20 (val mae 204.9: cap-bound, no
   better than the 25M 512), and the 100M 256 cap-500 run started in its place;
   its arena compares against the V9.12 tree, so it measures 100M vs 25M at the
