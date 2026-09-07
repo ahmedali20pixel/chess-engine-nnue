@@ -1715,7 +1715,15 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   corpus at platform budget: two known-open cases now solved by the extra depth
   (gauntlet_pgn_2100_002, open since V9, and the RFP regression
   sp2k_real_v98_pgn_005), one case became load-sensitive (gauntlet_pgn_2100_006,
-  boundary). Real-clock release arena vs V9.9 running with the freeze watcher.
+  boundary). **Real-clock release arena vs V9.9: +0 =20 -4 (41%). Freeze skipped.**
+  Twenty draws and four losses (three as Black) from a tree-identical speed change
+  is either a 1-in-20 draw of the dice or a real-clock-only effect the fixed-depth
+  checks cannot see. Both are being run down: the arena is extended to 48, and the
+  four losses are mined for the first big mistake so the position can be replayed
+  at the same clock on both trees. Replayed: all four first mistakes come at
+  plies 61-103 with ~20 s left, and **V9.9 chooses the same move as V9.10 in every
+  one of them** (twice each, both trees). The lazy tree is not blundering uniquely;
+  the 0-4 decisive split is the dice unless the 48-game total says otherwise.
 - **E-diag: is the +/-200 cp correction band compressing the eval? YES.** Measured
   on every 50th row of the 25M set (496k positions, mover-relative, targets as
   trained): 38.9% of oracle labels lie more than 200 cp from material (21.9% of
