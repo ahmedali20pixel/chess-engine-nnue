@@ -79,6 +79,12 @@ FORBIDDEN = {
     "round55_qxa4": {"d7a4"},  # 17...Qxa4 pawn grab with the king exposed (a5)
     "round55_rfe8": {"f8e8"},  # 18...Rfe8 allowing 19.Nxg6! (g5)
     "round55_fxg6": {"f7g6"},  # 19...fxg6 (Qg4 held longer)
+    # Rounds 57-59 (V9.13: W, W, D). Small slips in won or level positions; the
+    # pattern in R57 is the delayed passed-pawn push (...d2 three moves running).
+    "round57_ra3": {"b3a3"},  # 34...Ra3 (d2)
+    "round57_a4": {"a5a4"},  # 35...a4 (d2)
+    "round57_ke7": {"e8e7"},  # 36...Ke7 (d2)
+    "round59_qb2": {"c1b2"},  # 39.Qb2 (Qe1), the one slip of a level game
 }
 # Live mistakes the python-chess engine still repeats at platform budget (the move only
 # changes at depth 5+) are marked with open_on_python_chess: the bitboard port reaches
@@ -264,6 +270,22 @@ class LiveLossCorpus(unittest.TestCase):
     @unittest.expectedFailure
     def test_round55_fxg6(self) -> None:
         self._check("round55_fxg6")
+
+    # Rounds 57-59: three repeated deterministically by V9.13 (known open), one avoided.
+    @unittest.expectedFailure
+    def test_round57_ra3(self) -> None:
+        self._check("round57_ra3")
+
+    def test_round57_a4(self) -> None:
+        self._check("round57_a4")
+
+    @unittest.expectedFailure
+    def test_round57_ke7(self) -> None:
+        self._check("round57_ke7")
+
+    @unittest.expectedFailure
+    def test_round59_qb2(self) -> None:
+        self._check("round59_qb2")
 
     def test_round10_g5(self) -> None:
         self._check("round10_stocked")
