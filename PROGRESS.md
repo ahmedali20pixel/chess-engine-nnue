@@ -1834,8 +1834,16 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   validation numbers of any net). Its 24-game arena (+8 =12 -4, 58.3%) is void: the
   candidate reference was switched from the V9.12 tree to V9.11 four minutes after
   the arena started, so the opponent changed mid-run. It goes straight to the new
-  gate, 24 real-clock games on the SF@2k rung (V9.11: 64.5% over 48); a clean arena
-  vs V9.11 only if it holds there.
+  gate, 24 real-clock games on the SF@2k rung (V9.11: 64.5% over 48): **+7 =10 -7
+  (50.0%). Fails the gate.** Two cap-500 nets with the best validation numbers ever
+  both lose ~15-20 points against Stockfish at the real clock. Hypothesis: the
+  search's pruning margins were tuned for a +/-200 band -- reverse futility at
+  110 cp/ply, futility 200/450, delta 200 -- and a static eval that can now say
+  +450 in a sharp position walks through them, which is tactical blindness
+  exactly where Stockfish punishes. Test: the V9.12 tree with every margin scaled
+  by 2.5 (RFP 275/ply, futility 500/1125, delta 500) on the same 24-game rung
+  (V9.12: 42.7%). The cap-800 training was stopped (wrong direction until this
+  is understood); the 100M cap-500 runs continue and face the same gate.
 - **Pool crawl (browser)**: the site embeds each finished game's PGN (start FEN,
   every move with clocks) in the game page and gives each team a page listing all
   its games; an in-page crawler walks the top 80 teams plus ours (about 3,000
