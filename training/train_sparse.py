@@ -34,11 +34,24 @@ ROOT = Path(__file__).resolve().parent.parent
 LAB_DIR = ROOT / "data" / "eval_lab"
 CP_CLIP = 1000.0
 MAX_PIECES = 32
+
+
+def king_bucket(square: int, buckets: int) -> int:
+    """Mover's king square -> bucket. 1: none. 4: file half x (back two ranks or not).
+    8: file quarter x back-two-ranks. 16: 4 file groups x 4 rank groups."""
+    file, rank = square % 8, square // 8
+    if buckets == 1:
+        return 0
+    if buckets == 4:
+        return (1 if file >= 4 else 0) * 2 + (1 if rank <= 1 else 0)
+    if buckets == 8:
+        return (file // 2) * 2 + (1 if rank <= 1 else 0)
+    return (file // 2) * 4 + min(rank, 3)  # 16 buckets
 _VALUE = {chess.PAWN: 100, chess.KNIGHT: 320, chess.BISHOP: 330, chess.ROOK: 500, chess.QUEEN: 900}
 
 
 def encode_sparse(
-    paths: list[Path], limit: int | None, perspective: bool = False
+    paths: list[Path], limit: int | None, perspective: bool = False, buckets: int = 1
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """indices (N x 32, uint16, padded with 768 = an all-zero row), dense (N x 2:
     side-to-move, material/1000), targets (N,), results (N, white win prob or NaN)."""
@@ -53,7 +66,8 @@ def encode_sparse(
         if limit and len(lines) >= limit:
             break
     n = len(lines)
-    indices = np.full((n, MAX_PIECES), 768, dtype=np.int32)  # int32: 25M positions fit in RAM
+    pad = buckets * 768
+    indices = np.full((n, MAX_PIECES), pad, dtype=np.int32)  # int32: 25M positions fit in RAM
     dense = np.zeros((n, 2), dtype=np.float32)
     targets = np.zeros(n, dtype=np.float32)
     results = np.full(n, np.nan, dtype=np.float32)
@@ -75,9 +89,12 @@ def encode_sparse(
             result = 1.0 - result
         pieces = board.piece_map()
         material = 0
+        king = board.king(chess.WHITE)
+        assert king is not None
+        base = king_bucket(king, buckets) * 768
         for k, (square, piece) in enumerate(pieces.items()):
             plane = (0 if piece.color == chess.WHITE else 6) + piece.piece_type - 1
-            indices[i, k] = plane * 64 + square
+            indices[i, k] = base + plane * 64 + square
             value = _VALUE.get(piece.piece_type, 0)
             material += value if piece.color == chess.WHITE else -value
         dense[i, 0] = 1.0 if board.turn == chess.WHITE else 0.0
@@ -92,11 +109,13 @@ def encode_sparse(
 
 
 class SparseEvalNet(nn.Module):
-    def __init__(self, hidden: int, cap: float, hidden2: int = 32) -> None:
+    def __init__(self, hidden: int, cap: float, hidden2: int = 32, buckets: int = 1) -> None:
         super().__init__()
         self.hidden = hidden
         self.cap = cap
-        self.embed = nn.EmbeddingBag(769, hidden, mode="sum", padding_idx=768)
+        self.buckets = buckets
+        rows = buckets * 768
+        self.embed = nn.EmbeddingBag(rows + 1, hidden, mode="sum", padding_idx=rows)
         self.dense_in = nn.Linear(2, hidden)  # side-to-move and material columns + b1
         self.l2 = nn.Linear(hidden, hidden2)
         self.l3 = nn.Linear(hidden2, 1)
@@ -112,7 +131,7 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
     torch.set_num_threads(args.threads)
     torch.manual_seed(0)
     indices, dense, targets, results = encode_sparse(
-        [Path(p) for p in args.inputs], args.limit, args.perspective
+        [Path(p) for p in args.inputs], args.limit, args.perspective, args.king_buckets
     )
     n = len(targets)
     rng = np.random.default_rng(0)
@@ -125,7 +144,7 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
     xi_v, xd_v = torch.from_numpy(indices[vi]), torch.from_numpy(dense[vi])
     y_v = torch.from_numpy(targets[vi]).unsqueeze(1)
     print(f"{len(ti):,} train / {len(vi):,} val, hidden {args.hidden}, cap {args.cap}", flush=True)
-    model = SparseEvalNet(args.hidden, args.cap, args.hidden2)
+    model = SparseEvalNet(args.hidden, args.cap, args.hidden2, args.king_buckets)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=1e-5)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
     mse = nn.MSELoss()
@@ -187,13 +206,14 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
 
 def export(model: SparseEvalNet, tag: str, perspective: bool = False) -> None:
     LAB_DIR.mkdir(parents=True, exist_ok=True)
-    embed = model.embed.weight.detach().numpy()[:768]  # 768 x H
+    rows = model.buckets * 768
+    embed = model.embed.weight.detach().numpy()[:rows]  # rows x H
     dense_w = model.dense_in.weight.detach().numpy()  # H x 2
     b1 = model.dense_in.bias.detach().numpy()
-    w1t = np.zeros((770, model.hidden), dtype=np.float32)
-    w1t[:768] = embed
-    w1t[768] = dense_w[:, 0]
-    w1t[769] = dense_w[:, 1]
+    w1t = np.zeros((rows + 2, model.hidden), dtype=np.float32)
+    w1t[:rows] = embed
+    w1t[rows] = dense_w[:, 0]
+    w1t[rows + 1] = dense_w[:, 1]
     np.savez(
         LAB_DIR / f"{tag}_weights.npz",
         w1t=np.ascontiguousarray(w1t.astype(np.float32)),
@@ -204,6 +224,7 @@ def export(model: SparseEvalNet, tag: str, perspective: bool = False) -> None:
         b3=np.float32(model.l3.bias.detach().numpy()[0]),
         cap=np.float32(model.cap),
         perspective=np.int64(1 if perspective else 0),
+        king_buckets=np.int64(model.buckets),
     )
     print(f"wrote {LAB_DIR / f'{tag}_weights.npz'}")
 
@@ -222,6 +243,10 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) - 8))
     parser.add_argument("--tag", type=str, default="lab")
+    parser.add_argument(
+        "--king-buckets", type=int, default=1,
+        help="with --perspective: piece-square row copies selected by the mover's king (1/4/8/16)",
+    )
     parser.add_argument(
         "--perspective", action="store_true",
         help="mover-relative net: mirror black-to-move positions (runtime keeps two views)",
