@@ -2011,6 +2011,14 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   rebuilds from the selected net's table, and the python-chess equivalence test
   selects the base net for its own duration, since that is the net the reference
   engine evaluates with.
+- **Rounds 57-59 (live, V9.13: W as Black vs None, W as Black vs Elbow Grease,
+  D as White vs Alien Gambit).** First rated games of the cap-500 100M net.
+  Stockfish depth 14: R57 a clean win (three ~120 cp slips at moves 34-36, the
+  ...d2 passer push delayed, still +150 and converted to mate); R58 a sharp attack
+  from +136 at move 20 to mate, one slip in a won position; R59 balanced within
+  +/-50 cp all game, one 82 cp slip (39.Qb2), the threefold from a perpetual
+  correct (0.00 by Stockfish from move 40). No decisive error in three games;
+  30-35 s left in each.
 - **Draw conversion (the user's standing ask)**: the levers that were tested and
   lost -- contempt, in-tree repetition detection, mop-up, conversion modes -- all
   tried to *avoid* draws with the same eval. Draws convert when the engine is
