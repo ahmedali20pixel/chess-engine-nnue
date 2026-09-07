@@ -1700,7 +1700,8 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   formula's late-game spend is 0.65-0.85 s under every setting. Clock work closed:
   the endgame has to be played better at ~1 s a move, which is search and eval.
 - **Stacking test**: singular extensions + the 512 net (two 54% candidates) as one
-  candidate vs the V9.9 tree, halved clock, 24 games.
+  candidate vs the V9.9 tree, halved clock: +3 =19 -2 (52.1%). REJECTED without
+  extension; two sub-bar positives did not add. Both wait for the 100M nets.
 - **S5 on the V9.9 tree**: null move only when the static eval is at or above beta:
   -3% nodes to depth 8, same moves -- below arena resolution, not tested further.
   Singular extension of the table move (depth >= 7, verification at half depth with
