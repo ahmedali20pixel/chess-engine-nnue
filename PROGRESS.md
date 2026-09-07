@@ -1669,7 +1669,10 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   the rest of the 53-test suite unchanged. **Frozen Sep 7 2026 as V9.9:
   `v99_baseline/` + `submission_v99.zip` (md5 740ad9bc)**, fresh-extraction
   validation clean (init 9.9 s local, worst reply/clock 0.51 at 800 ms, 72
-  tablebase files). Rollback: V9.8 (480bb2ad). Upload recommendation: V9.9. PVS at every node: +8 =11 -5 (56.3%) after 24, then +11 =28 -9
+  tablebase files). Rollback: V9.8 (480bb2ad). Upload recommendation: V9.9.
+  **Honest ladder, V9.9 vs V9.8 (halved clock, 12 games a rung)**: SF@1k **70.8% vs
+  62.5%**, SF@2k **41.7% vs 37.5%**, SF@5k **25.0% vs 12.5%**. Every rung up; the
+  2k rung is the one to beat next. PVS at every node: +8 =11 -5 (56.3%) after 24, then +11 =28 -9
   (52.1%) over 48. REJECTED: -4.5% nodes on the bench is not enough to show.
   History ordering on (quiets ranked by the from-to history table, clipped below
   the killer rank; -13% nodes to depth 7): +6 =14 -4 (54.2%) after 24, then
