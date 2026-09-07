@@ -1896,6 +1896,10 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   own + pool x5, cap 200) now trains first; the cap-500+own run is deferred
   because that band keeps failing the rungs. The 100M cap-500 base net finished
   (val mae 173.9, sign 0.787) and is in its chain: arena vs V9.11, SF rung, pool rung.
+  **Its arena vs V9.11: +14 =9 -1 (77.1%)**, the strongest head-to-head result of
+  any candidate this week. The GM rung and the pool rung follow; if the pool rung
+  matches or beats V9.12's 65.6%, it is the V9.13 candidate (release arena vs
+  V9.12 + pool rung).
 - **Singular extensions re-tested on the V9.12 tree: +3 =16 -5 (45.8%). REJECTED**
   (54.2% on V9.9 before). With the faster tree and the wider eval the extension's
   extra nodes buy nothing; closed.
