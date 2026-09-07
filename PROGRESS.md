@@ -1766,7 +1766,10 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   the real levers. One cheap knob re-tested on top of V9.10: the root repetition
   guard fires at +100 instead of +300 (penalty 80), so a slightly better position
   is not repeated; halved-clock arena vs the V9.10 tree, scored on result AND
-  draw count.
+  draw count. **Result: +9 =10 -5 (58.3%), draws 10 of 24 (42%) against 50% in
+  the singular-extension arena at the same clock and book.** Meets the bar; goes
+  into the V9.11 bundle with the float32 accumulator for the real-clock release
+  arena.
 - **Stacking test**: singular extensions + the 512 net (two 54% candidates) as one
   candidate vs the V9.9 tree, halved clock: +3 =19 -2 (52.1%). REJECTED without
   extension; two sub-bar positives did not add. Both wait for the 100M nets.
