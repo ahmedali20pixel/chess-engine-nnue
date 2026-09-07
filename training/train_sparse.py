@@ -53,7 +53,7 @@ def encode_sparse(
         if limit and len(lines) >= limit:
             break
     n = len(lines)
-    indices = np.full((n, MAX_PIECES), 768, dtype=np.int64)
+    indices = np.full((n, MAX_PIECES), 768, dtype=np.int32)  # int32: 25M positions fit in RAM
     dense = np.zeros((n, 2), dtype=np.float32)
     targets = np.zeros(n, dtype=np.float32)
     results = np.full(n, np.nan, dtype=np.float32)
