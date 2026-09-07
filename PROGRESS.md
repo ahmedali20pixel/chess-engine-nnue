@@ -1852,7 +1852,14 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   its games; an in-page crawler walks the top 80 teams plus ours (about 3,000
   games) and the user approved the single download of the assembled file.
   `analysis/pool/summarize.py` turns it into results, move-time profiles, the
-  curated start positions and our record per opponent.
+  curated start positions and our record per opponent. **Crawled: 2,346 games,
+  301 bots seen, 82 team pages, 308 distinct curated start positions** (the most
+  common appear 14-17 times each). The top bots are not instant movers: median
+  1.0-2.2 s a move, only 3-19% of moves under 0.5 s, so they drain their clocks
+  much as we do. From the top-80 games, 104,459 middlegame positions; 40k of
+  them are being labelled by Stockfish at depth 18 for a pool-matched net. The
+  308 start FENs become the "pool rung": games against SF@2k from the openings
+  the platform actually uses.
 - **Singular extensions re-tested on the V9.12 tree: +3 =16 -5 (45.8%). REJECTED**
   (54.2% on V9.9 before). With the faster tree and the wider eval the extension's
   extra nodes buy nothing; closed.
