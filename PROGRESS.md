@@ -1864,7 +1864,13 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   much as we do. From the top-80 games, 104,459 middlegame positions; 40k of
   them are being labelled by Stockfish at depth 18 for a pool-matched net. The
   308 start FENs become the "pool rung": games against SF@2k from the openings
-  the platform actually uses.
+  the platform actually uses. **V9.11 on the pool rung: +4 =11 -9 (39.6%) over 24
+  real-clock games, against 64.5% from the GM-book openings on the same opponent.**
+  The curated set is sharper and more imbalanced than eight plies of GM play, and
+  that is where we get outplayed. The pool rung is the primary instrument from
+  here (every net chain now ends with it), and the pool-matched net -- 100M
+  positions plus the 40k top-bot middlegame positions labelled at depth 18,
+  trained at the release band of 200 -- is the candidate aimed at it.
 - **Singular extensions re-tested on the V9.12 tree: +3 =16 -5 (45.8%). REJECTED**
   (54.2% on V9.9 before). With the faster tree and the wider eval the extension's
   extra nodes buy nothing; closed.
