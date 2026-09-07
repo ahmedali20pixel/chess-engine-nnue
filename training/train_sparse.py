@@ -21,6 +21,10 @@ import argparse
 import json
 import os
 import time
+from collections import deque
+from collections.abc import Iterator
+from multiprocessing import Pool
+from multiprocessing.pool import AsyncResult
 from pathlib import Path
 
 import chess
@@ -50,36 +54,44 @@ def king_bucket(square: int, buckets: int) -> int:
 _VALUE = {chess.PAWN: 100, chess.KNIGHT: 320, chess.BISHOP: 330, chess.ROOK: 500, chess.QUEEN: 900}
 
 
-def encode_sparse(
-    paths: list[Path], limit: int | None, perspective: bool = False, buckets: int = 1
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """indices (N x 32, uint16, padded with 768 = an all-zero row), dense (N x 2:
-    side-to-move, material/1000), targets (N,), results (N, white win prob or NaN)."""
-    lines: list[str] = []
+Encoded = tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]
+CHUNK_LINES = 250_000
+
+
+def _iter_lines(paths: list[Path], limit: int | None) -> Iterator[str]:
+    seen = 0
     for path in paths:
         with path.open() as f:
             for line in f:
-                if line.strip():
-                    lines.append(line)
-                if limit and len(lines) >= limit:
-                    break
-        if limit and len(lines) >= limit:
-            break
+                if not line.strip():
+                    continue
+                yield line
+                seen += 1
+                if limit and seen >= limit:
+                    return
+
+
+def _count_lines(paths: list[Path], limit: int | None) -> int:
+    return sum(1 for _ in _iter_lines(paths, limit))
+
+
+def _encode_chunk(job: tuple[list[str], bool, int]) -> Encoded:
+    """One chunk of JSON lines -> (indices int16 N x 32 padded with buckets*768, dense
+    N x 2: side-to-move and material/1000, targets N, results N: white win prob or
+    NaN). Rows are trimmed to the valid positions."""
+    lines, perspective, buckets = job
     n = len(lines)
     pad = buckets * 768
-    indices = np.full((n, MAX_PIECES), pad, dtype=np.int32)  # int32: 25M positions fit in RAM
+    indices = np.full((n, MAX_PIECES), pad, dtype=np.int16)
     dense = np.zeros((n, 2), dtype=np.float32)
     targets = np.zeros(n, dtype=np.float32)
     results = np.full(n, np.nan, dtype=np.float32)
-    started = time.monotonic()
     i = 0
-    skipped = 0
     for line in lines:
         record = json.loads(line)
         board = chess.Board(record["fen"])
         if len(board.piece_map()) > MAX_PIECES or not board.is_valid():
-            skipped += 1  # the Lichess dump contains a few impossible positions
-            continue
+            continue  # the Lichess dump contains a few impossible positions
         target_cp = float(record["cp"])
         result = float(record["result"]) if "result" in record else float("nan")
         if perspective and board.turn == chess.BLACK:
@@ -102,10 +114,69 @@ def encode_sparse(
         targets[i] = max(-CP_CLIP, min(CP_CLIP, target_cp))
         results[i] = result
         i += 1
-        if i % 250_000 == 0:
-            print(f"encoded {i:,}/{n:,} ({time.monotonic() - started:.0f}s)", flush=True)
-    print(f"skipped {skipped:,} invalid positions", flush=True)
     return indices[:i], dense[:i], targets[:i], results[:i]
+
+
+def encode_sparse(
+    paths: list[Path],
+    limit: int | None,
+    perspective: bool = False,
+    buckets: int = 1,
+    workers: int = 1,
+) -> Encoded:
+    """Stream the inputs in chunks (never holding the raw lines), encode them in
+    `workers` processes, and write into preallocated int16 arrays: 100M positions
+    take about 8 GB instead of the 25 GB the old list-plus-int32 path needed."""
+    n = _count_lines(paths, limit)
+    pad = buckets * 768
+    indices = np.full((n, MAX_PIECES), pad, dtype=np.int16)
+    dense = np.zeros((n, 2), dtype=np.float32)
+    targets = np.zeros(n, dtype=np.float32)
+    results = np.full(n, np.nan, dtype=np.float32)
+    started = time.monotonic()
+    filled = 0
+    skipped = 0
+
+    def jobs() -> Iterator[tuple[list[str], bool, int]]:
+        batch: list[str] = []
+        for line in _iter_lines(paths, limit):
+            batch.append(line)
+            if len(batch) >= CHUNK_LINES:
+                yield batch, perspective, buckets
+                batch = []
+        if batch:
+            yield batch, perspective, buckets
+
+    def take(chunk: Encoded, submitted: int) -> None:
+        nonlocal filled, skipped
+        ind, den, tar, res = chunk
+        m = len(tar)
+        indices[filled : filled + m] = ind
+        dense[filled : filled + m] = den
+        targets[filled : filled + m] = tar
+        results[filled : filled + m] = res
+        filled += m
+        skipped += submitted - m
+        if (filled // CHUNK_LINES) % 4 == 0:
+            print(f"encoded {filled:,}/{n:,} ({time.monotonic() - started:.0f}s)", flush=True)
+
+    if workers <= 1:
+        for job in jobs():
+            take(_encode_chunk(job), len(job[0]))
+    else:
+        # Bounded pipeline: at most 2 x workers chunks of raw lines in flight.
+        with Pool(workers) as pool:
+            pending: deque[tuple[AsyncResult[Encoded], int]] = deque()
+            for job in jobs():
+                pending.append((pool.apply_async(_encode_chunk, (job,)), len(job[0])))
+                if len(pending) >= 2 * workers:
+                    result, submitted = pending.popleft()
+                    take(result.get(), submitted)
+            while pending:
+                result, submitted = pending.popleft()
+                take(result.get(), submitted)
+    print(f"skipped {skipped:,} invalid positions", flush=True)
+    return indices[:filled], dense[:filled], targets[:filled], results[:filled]
 
 
 class SparseEvalNet(nn.Module):
@@ -131,18 +202,20 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
     torch.set_num_threads(args.threads)
     torch.manual_seed(0)
     indices, dense, targets, results = encode_sparse(
-        [Path(p) for p in args.inputs], args.limit, args.perspective, args.king_buckets
+        [Path(p) for p in args.inputs], args.limit, args.perspective, args.king_buckets,
+        args.workers,
     )
     n = len(targets)
     rng = np.random.default_rng(0)
     order = rng.permutation(n)
     val = max(1, n // 40)
-    vi, ti = order[:val], order[val:]
-    xi_t, xd_t = torch.from_numpy(indices[ti]), torch.from_numpy(dense[ti])
-    y_t = torch.from_numpy(targets[ti]).unsqueeze(1)
-    r_t = torch.from_numpy(results[ti]).unsqueeze(1)
-    xi_v, xd_v = torch.from_numpy(indices[vi]), torch.from_numpy(dense[vi])
-    y_v = torch.from_numpy(targets[vi]).unsqueeze(1)
+    vi, ti = torch.from_numpy(order[:val]), torch.from_numpy(order[val:])
+    # One copy of the data in memory (int16 indices); batches gather by index and
+    # widen to int32 for the EmbeddingBag, so the training split is never duplicated.
+    xi_all, xd_all = torch.from_numpy(indices), torch.from_numpy(dense)
+    y_all = torch.from_numpy(targets).unsqueeze(1)
+    r_all = torch.from_numpy(results).unsqueeze(1)
+    y_v = y_all[vi]
     print(f"{len(ti):,} train / {len(vi):,} val, hidden {args.hidden}, cap {args.cap}", flush=True)
     model = SparseEvalNet(args.hidden, args.cap, args.hidden2, args.king_buckets)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=1e-5)
@@ -173,18 +246,19 @@ def train(args: argparse.Namespace) -> tuple[SparseEvalNet, dict[str, float]]:
         perm = torch.randperm(len(ti))
         total = 0.0
         for start in range(0, len(ti), args.batch_size):
-            idx = perm[start : start + args.batch_size]
+            idx = ti[perm[start : start + args.batch_size]]
             optimizer.zero_grad()
-            loss = loss_fn(model(xi_t[idx], xd_t[idx]), y_t[idx], r_t[idx])
+            loss = loss_fn(model(xi_all[idx].int(), xd_all[idx]), y_all[idx], r_all[idx])
             loss.backward()  # type: ignore[no-untyped-call]
             optimizer.step()
             total += loss.item() * len(idx)
         scheduler.step()
         model.eval()
         with torch.no_grad():
-            chunks = [
-                model(xi_v[s : s + 65536], xd_v[s : s + 65536]) for s in range(0, len(vi), 65536)
-            ]
+            chunks = []
+            for s in range(0, len(vi), 65536):
+                idx = vi[s : s + 65536]
+                chunks.append(model(xi_all[idx].int(), xd_all[idx]))
             pred = torch.cat(chunks)
             val_loss = loss_fn(pred, y_v).item()
             mae = (pred - y_v).abs().mean().item()
@@ -247,6 +321,7 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=8192)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) - 8))
+    parser.add_argument("--workers", type=int, default=1, help="encoding processes")
     parser.add_argument("--tag", type=str, default="lab")
     parser.add_argument(
         "--king-buckets", type=int, default=1,
