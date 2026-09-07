@@ -10,12 +10,12 @@ from bitboard import core
 
 SAFETY_MARGIN_MS = 150
 ASSUMED_INCREMENT_MS = 500
-MIN_MOVES_LEFT = 12.0
-MAX_MOVES_LEFT = 28.0
+MIN_MOVES_LEFT = 10.0  # candidate: live games leave 20-68 s unused; spend it
+MAX_MOVES_LEFT = 22.0
 # Clock role retest: late-game reserve (candidate I, rejected on the python-chess
 # engine at +3 =0 -7). The share is computed on (clock - 20s) while the clock is above
 # 40s, tapering to the real clock below that.
-RESERVE_MS = 20_000
+RESERVE_MS = 8_000
 _STARTING_NON_PAWN_MATERIAL = 2 * (2 * 320 + 2 * 330 + 2 * 500 + 900)
 
 

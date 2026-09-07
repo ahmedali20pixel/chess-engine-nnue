@@ -1592,7 +1592,22 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   float32 tree running.
 - O1 GM book: 9,139 human games -> 5,175 positions with >= 3 games and a >= 40%
   majority move, 0.36 MB, legality-checked at runtime; hits on Petrov/Ruy Lopez
-  positions in the smoke test; arena from GM openings vs the float32 tree running.
+  positions in the smoke test. **Arena from GM openings vs the float32 tree: +6 =11
+  -7 (47.9%). REJECTED** -- at ply 9-24 the engine's own moves are as good as the
+  GM-majority move; no beat, no ship.
+- **S2 search pack bundle vs the float32 tree: +2 =12 -10 (33%). REJECTED** despite
+  -39% nodes to depth 8 and oracle-agreeing moves at fixed depth: in play the bundle
+  loses badly, so at least one lever is unsound at these margins (LMP from move
+  3+4*depth is aggressive; IID re-searching at the same ply may be corrupting
+  killers/TT). Per the plan, the levers are now measured alone: IID-only, LMP-only,
+  SEE-prune-only candidates, bench then arena each.
+- **V9.7 FROZEN (Sep 6)**: `v97_baseline/` == live tree, `submission_v97.zip` md5
+  **c9dc82b5** = V9.6 + float32 vectorised forward pass (2x nodes/s) + tablebase
+  policy fix. Release arena vs V9.6 +8 =11 -5 (56.3%); fresh-extraction validation
+  clean (init 7.7 s, worst reply/clock 0.51). **This is the upload; V9.6 (6632d73c)
+  is the rollback.** Clock change folded next (V9.8 candidate): real-clock release
+  arena vs V9.7 running. E2: the 25M stream finished (25,000,000 rows); the two-view
+  retrain on it is running.
 - E1: the 25M Lichess stream is running (14.5M kept after 30 min).
 - Engineer 0 ranking at 5k nodes (halved clock, 24 games each, final): **V9.6 16.7%
   (shard 1) / V9.5 8.3% and 12.5% / V9.3 4.2% and 0.0%** -- ordering agrees with the
