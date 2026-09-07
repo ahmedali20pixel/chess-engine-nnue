@@ -1633,7 +1633,11 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   gains are speed (float32 shipped, staged generation +4% held).
 - **E2**: two-view 256 net on 25M Lichess + own d18 x5 trained (`sparse256_25m_persp`,
   val 204.4 / 0.757 on the 25M split); layout test OK; arena vs the float32 tree
-  running. E3 (16 king buckets on the same data) encoding.
+  **+4 =17 -3 (52.1%) after 24**: inside the 45-55% band, so extended to 48 games per
+  the protocol. E3 (16 king buckets on the same data) at epoch 25/30.
+- **Placement ladder, V9.7**: SF@1k nodes 41.7%, SF@2k nodes **+0 =5 -7 (20.8%)**,
+  SF@5k ~10%. Each rung is ~150-200 Elo apart on this scale; V9.7 sits about 60
+  Elo below SF@1k. Every version from here is reported on these three rungs.
 - **V9.7 FROZEN (Sep 6)**: `v97_baseline/` == live tree, `submission_v97.zip` md5
   **c9dc82b5** = V9.6 + float32 vectorised forward pass (2x nodes/s) + tablebase
   policy fix. Release arena vs V9.6 +8 =11 -5 (56.3%); fresh-extraction validation
