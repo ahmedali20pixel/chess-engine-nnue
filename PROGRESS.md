@@ -1865,6 +1865,14 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   queen away, at depth 8. Cases added to the live loss corpus. The game was played
   by V9.9; V9.11 (+52% nodes) and V9.12 (eval band) were frozen after it started
   and are the answer to exactly this depth-8 blindness -- V9.12 needs uploading.
+- **Round 50 (live, as White vs Tempo): won by checkmate**, 78 moves, 23 s left.
+  The log's banner says cap 200 and the node rate is 313-630k, so this was
+  **V9.11**, not V9.12 (V9.12 prints "cap 500cp"). Stockfish depth 14 finds no
+  mistake over 100 cp: 21.Kd2 (Kf2) gave 68, 29.Rf1 / 31.Nc4 / 32.b6 gave back
+  ~100 of a +165 edge, then a clean conversion (+400 by move 35, the rook ending
+  won, tablebases from move 62 to the mate). The +100 guard declined the third
+  repetition at move 52 (Ra7+ Ra6+ Ra7+ then Bd3). Clock: 1.0-1.5 s a move from
+  move 45, 15 s at move 61, the last 17 moves instant on the tablebase.
 - **Draw conversion (the user's standing ask)**: the levers that were tested and
   lost -- contempt, in-tree repetition detection, mop-up, conversion modes -- all
   tried to *avoid* draws with the same eval. Draws convert when the engine is
