@@ -22,6 +22,7 @@ from engine.eval import evaluate_board
 from engine.ordering import new_killers as old_killers
 from engine.see import see as old_see
 from engine.tablebase import probe_move as old_probe
+from engine_bb import network
 from engine_bb.clock import budget_seconds as new_budget
 from engine_bb.eval import evaluate_state
 from engine_bb.ordering import new_killers as new_killers_fn
@@ -30,6 +31,19 @@ from engine_bb.tablebase import probe_move as new_probe
 
 CORPUS = Path(__file__).resolve().parent.parent / "analysis" / "data" / "loss_corpus.json"
 EQUIV_DEPTH = 4
+LAB = Path(__file__).resolve().parent.parent / "weights" / "eval_lab_weights.npz"
+LAB_CORRECTION_WEIGHT = 0.6  # as engine_bb/agent_entry.py selects it
+
+
+def use_base_network() -> None:
+    """The python-chess reference engine evaluates with the base network, so the
+    port is compared on that network; the shipped one is restored afterwards."""
+    network.select("base")
+
+
+def restore_shipped_network() -> None:
+    if LAB.exists():
+        network.select_file(str(LAB), LAB_CORRECTION_WEIGHT)
 
 
 def _random_boards(n: int, seed: int) -> list[chess.Board]:
@@ -45,6 +59,12 @@ def _random_boards(n: int, seed: int) -> list[chess.Board]:
 
 
 class ComponentEquivalence(unittest.TestCase):
+    def setUp(self) -> None:
+        use_base_network()
+
+    def tearDown(self) -> None:
+        restore_shipped_network()
+
     def test_see_matches(self) -> None:
         checked = 0
         for board in _random_boards(1500, 3):
@@ -113,9 +133,11 @@ class SearchEquivalence(unittest.TestCase):
         self._flags = (new_search.LMR, new_search.FUTILITY)
         new_search.LMR = False
         new_search.FUTILITY = False
+        use_base_network()
 
     def tearDown(self) -> None:
         new_search.LMR, new_search.FUTILITY = self._flags
+        restore_shipped_network()
 
     def test_fixed_depth_scores_and_best_moves(self) -> None:
         cases = json.loads(CORPUS.read_text())

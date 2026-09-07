@@ -12,10 +12,8 @@ import numpy as np
 
 from bitboard import core
 from bitboard.position import Position
-from engine.eval import evaluate_board
-from engine.nn_eval import _B1, _W1T
-from engine_bb import accumulator
-from engine_bb.eval import evaluate_position, evaluate_state
+from engine_bb import accumulator, network
+from engine_bb.eval import evaluate_position
 
 
 class AccumulatorMatchesScratch(unittest.TestCase):
@@ -47,18 +45,16 @@ class AccumulatorMatchesScratch(unittest.TestCase):
             if not board.is_check() and rng.random() < 0.3:
                 core.make_null(position.state, position.undo)
                 core.unmake_null(position.state, position.undo)
-            accumulator.refresh(position.state, _W1T, _B1, scratch)
+            # Rebuild from the SELECTED network's table (the shipped net when the
+            # agent entry has run), not the base net's.
+            accumulator.refresh(position.state, network.W1T, network.B1, scratch)
             drift = float(np.max(np.abs(scratch - position.acc)))
             self.assertLess(drift, drift_limit, f"accumulator drifted {drift} at {board.fen()}")
-            # The evaluation through the accumulator may sit 1cp from the float64
-            # reference (int() boundary), the tolerance the equivalence test uses.
+            # The evaluation through the incremental accumulator may sit 1cp from the
+            # same network evaluated through a fresh rebuild (int() boundary).
             through_acc = evaluate_position(position.state, position.acc)
-            self.assertLessEqual(abs(through_acc - evaluate_state(position.state)), 1, board.fen())
-            self.assertLessEqual(
-                abs(evaluate_position(position.state, position.acc) - evaluate_board(board)),
-                1,
-                board.fen(),
-            )
+            fresh = evaluate_position(position.state, scratch.astype(position.acc.dtype))
+            self.assertLessEqual(abs(through_acc - fresh), 1, board.fen())
             checked += 1
         self.assertGreater(checked, 5000)
 

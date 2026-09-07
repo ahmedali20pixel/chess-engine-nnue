@@ -67,6 +67,18 @@ FORBIDDEN = {
     "round49_rb8": {"a8b8"},
     "round49_qe5": {"e3e5"},
     "round49_rh6": {"h8h6"},
+    # Rounds 53-55 (V9.11: L as Black, D as White, L as Black), classified on the
+    # SHIPPED net with the corrected harness. Sharp-middlegame judgement, not clock.
+    "round53_bxe1": {"f2e1"},  # 20...Bxe1: the exchange grab that turned +14 into -116
+    "round53_d4": {"d5d4"},  # 24...d4 (Qd6)
+    "round53_qc6": {"b6c6"},  # 28...Qc6 (Nh7)
+    "round53_qb5": {"c6b5"},  # 33...Qb5 (Qc7), -254
+    "round54_bb6": {"c7b6"},  # 19.Bb6 gave back half of +252 (Bd6)
+    "round54_rh5": {"h1h5"},  # 33.Rh5 into a dead-drawn bishop ending (Be2)
+    "round55_na2": {"b4a2"},  # 14...Na2 offside (Qd7)
+    "round55_qxa4": {"d7a4"},  # 17...Qxa4 pawn grab with the king exposed (a5)
+    "round55_rfe8": {"f8e8"},  # 18...Rfe8 allowing 19.Nxg6! (g5)
+    "round55_fxg6": {"f7g6"},  # 19...fxg6 (Qg4 held longer)
 }
 # Live mistakes the python-chess engine still repeats at platform budget (the move only
 # changes at depth 5+) are marked with open_on_python_chess: the bitboard port reaches
@@ -141,7 +153,6 @@ class LiveLossCorpus(unittest.TestCase):
         depth where 12.Rh4 loses to the alternative (V9, Sep 5 2026)."""
         self._check("round9_columbia")
 
-    @unittest.expectedFailure
     def test_round16_ba7(self) -> None:
         """KNOWN OPEN: 13...Ba7?? is still chosen at platform budget by V9.3; ...h6
         appears only at 3x the budget (Ng5 + Qd6 is one ply beyond reach)."""
@@ -189,7 +200,6 @@ class LiveLossCorpus(unittest.TestCase):
         """28.Ra8 (-109 -> -306); Ra7 holds."""
         self._check("round35_ra8")
 
-    @unittest.expectedFailure
     def test_round19_h4(self) -> None:
         """KNOWN OPEN: 53.h4 (still +9) instead of Ke4 (mate-in-N). Not a blunder,
         a technique miss: the engine wins slower, then repeated. The WDL nets find
@@ -212,11 +222,48 @@ class LiveLossCorpus(unittest.TestCase):
         8 with the table carried over from the previous moves."""
         self._check("round49_qe5")
 
-    @unittest.expectedFailure
     def test_round49_rh6(self) -> None:
         """27...Rh6 in a lost position (-206 -> -485); Qe5 held longer. Repeated at
         platform budget by V9.9 and V9.12."""
         self._check("round49_rh6")
+
+    # Rounds 53-55: six repeated deterministically by V9.13 at platform budget (known
+    # open), four avoided.
+    @unittest.expectedFailure
+    def test_round53_bxe1(self) -> None:
+        self._check("round53_bxe1")
+
+    @unittest.expectedFailure
+    def test_round53_d4(self) -> None:
+        self._check("round53_d4")
+
+    def test_round53_qc6(self) -> None:
+        self._check("round53_qc6")
+
+    @unittest.expectedFailure
+    def test_round53_qb5(self) -> None:
+        self._check("round53_qb5")
+
+    def test_round54_bb6(self) -> None:
+        self._check("round54_bb6")
+
+    @unittest.expectedFailure
+    def test_round54_rh5(self) -> None:
+        self._check("round54_rh5")
+
+    @unittest.expectedFailure
+    def test_round55_na2(self) -> None:
+        self._check("round55_na2")
+
+    def test_round55_qxa4(self) -> None:
+        self._check("round55_qxa4")
+
+    def test_round55_rfe8(self) -> None:
+        self._check("round55_rfe8")
+
+    @unittest.expectedFailure
+    def test_round55_fxg6(self) -> None:
+        self._check("round55_fxg6")
 
     def test_round10_g5(self) -> None:
         self._check("round10_stocked")

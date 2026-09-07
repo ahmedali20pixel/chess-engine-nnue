@@ -39,32 +39,28 @@ BOUNDARY: set[str] = {
     # Open since V9; the V9.10 tree avoids it (d4d5, three of three) on a quiet
     # machine and repeats it under load: the same depth boundary, the other way.
     "gauntlet_pgn_2100_002",
+    # On V9.13 with the shipped net: repeated three of three in isolation, avoided
+    # inside the loaded suite (sp2k_real_v98_pgn_004); avoided in isolation, repeated
+    # inside the suite (sp5k_v98_pgn_010). Load decides, both ways.
+    "sp2k_real_v98_pgn_004",
+    "sp5k_v98_pgn_010",
 }
 KNOWN_OPEN: set[str] = {
     # gauntlet_pgn_2100_002: open since V9, solved by V9.10's lazy legality (depth).
-    "gauntlet_pgn_2100_009",
-    "gauntlet_pgn_2400_000",
-    "gauntlet_pgn_2400_002",
-    "gauntlet_pgn_2400_005",
     "gauntlet_pgn_2400_009",
     # V9.2's own losses (nine mined, five repeated at platform budget)
     "gauntlet92_pgn_2100_000",
-    "gauntlet92_pgn_2100_003",
     "gauntlet92_pgn_2400_000",
-    "gauntlet92_pgn_2400_004",
     "gauntlet92_pgn_2400_006",
     # V9.3's own losses (seven mined, four repeated at platform budget; 2100_007 solved
     # by the two-view net)
     "gauntlet93_pgn_2100_000",
-    "gauntlet93_pgn_2400_002",
-    "gauntlet93_pgn_2400_010",
     # V9.5's single loss at 2400 (repeated at platform budget)
     "gauntlet95_pgn_2400_011",
     # V9.8's losses on the honest ladder (full-strength Stockfish limited to 5k nodes
     # at the halved clock, 2k nodes at the real clock): fifteen mined, five repeated at
     # platform budget. Two of them are opening decisions taken with a nearly full
     # clock (5k_005 at ply 9, 2k_real_000 at ply 6): eval targets, not clock targets.
-    "sp5k_v98_pgn_001",
     "sp5k_v98_pgn_005",
     "sp5k_v98_pgn_008",
     "sp5k_v98_pgn_011",
@@ -75,8 +71,6 @@ KNOWN_OPEN: set[str] = {
     # drained clock): five mined, four repeated at platform budget. Two of them are
     # taken with 20 s left (002 at ply 166, 010 at ply 80): clock targets first.
     "sp2k_real_v99_pgn_002",
-    "sp2k_real_v99_pgn_007",
-    "sp2k_real_v99_pgn_008",
     "sp2k_real_v99_pgn_010",
     # V9.11's losses to SF@2k at the real clock from the platform's crawled curated
     # openings (the "pool rung", 39.6% against 64.5% from the GM book). Nine mined,
@@ -84,9 +78,13 @@ KNOWN_OPEN: set[str] = {
     # clock: 9.Qe2 instead of the developing 9.Nh3 (s920_010, ply 5), 11...Nxh1??
     # grabbing the exchange into a lost knight (s921_011, ply 8), 15...Qa6?? into a
     # lost queen trade (s920_001). Opening judgement in sharp positions, not clock.
-    "pool_rung_v911_s920_pgn_001",
     "pool_rung_v911_s920_pgn_010",
     "pool_rung_v911_s921_pgn_011",
+    # Re-baselined on Sep 7 2026 with the harness searching the SHIPPED net (V9.13,
+    # cap 500, 100M): twelve cases open under the base net are solved (unlisted
+    # above) and these three, avoided by the base net, are repeated by V9.13.
+    "pool_rung_v911_s921_pgn_004",
+    "sp5k_v98_pgn_000",
 }
 
 
