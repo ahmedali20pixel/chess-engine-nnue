@@ -1787,9 +1787,11 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
 - **Honest ladder, V9.12 (12 games a rung)**: SF@1k halved **91.7% (+10 =2 -0)**,
   SF@2k halved 41.7%, SF@5k 16.7%, SF@2k at the real clock 54.2% (+2 =9 -1, nine
   draws). Against V9.11's 66.7 / 37.5 (24) / 16.7 / 66.7 (24): the 1k rung is now
-  a clean sweep, the 2k rungs are within 12-game noise of each other (second 12 at
-  2k halved running). The nine real-clock draws against SF@2k are positions our
-  eval holds below +100, where the guard leaves the repetition alone.
+  a clean sweep, the 2k rungs are within 12-game noise of each other. Second 12
+  at 2k halved: 50.0%, **pooled 24: +6 =10 -8 (45.8%)** against V9.11's 37.5% and
+  V9.9's 41.7%. The nine real-clock draws against SF@2k are positions our eval
+  holds below +100, where the guard leaves the repetition alone (second 12 at the
+  real clock running).
 - **Plan after round 49 ("50% is not enough")**. The eval is the lever that moved
   today (the band alone was +62%), so the eval queue is the plan: (1) 100M cap-500
   (training, epoch ~8/30); (2) 512-hidden cap-500 on 25M (epoch ~20/30); (3) cap
