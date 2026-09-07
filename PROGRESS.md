@@ -1610,8 +1610,7 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   policy fix. Release arena vs V9.6 +8 =11 -5 (56.3%); fresh-extraction validation
   clean (init 7.7 s, worst reply/clock 0.51). **This is the upload; V9.6 (6632d73c)
   is the rollback.** Clock change folded next (V9.8 candidate): **real-clock release
-  arena vs V9.7: +0 =2 -4 and +0 =5 -1 on the two finished shards, ~35% overall.
-  REJECTED and reverted** (it had scored +7 =12 -5 against the same tree in its own
+  arena vs V9.7: +3 =15 -6 (37.5%). REJECTED and reverted** (it had scored +7 =12 -5 against the same tree in its own
   real-clock arena: two 24-game samples disagreeing by 20 points is the noise the
   corrected protocol warns about; the 48-game rule applies to clock changes too).
   Time track conclusion: the "unused quarter of the clock" is not free -- spending
