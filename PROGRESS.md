@@ -1794,8 +1794,16 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   real clock: 41.7%; **pooled 24: +4 =15 -5 (47.9%) against V9.11's 66.7% on the
   same instrument** -- while V9.12 beat V9.11 62% head-to-head. Either the dice
   (the difference is ~1.5 SD) or the wider band is over-optimistic in exactly the
-  positions Stockfish exploits. 24 more real-clock 2k games each for V9.11 and
-  V9.12 running, for 48-game totals, before anything else is folded on top of V9.12.
+  positions Stockfish exploits. **48 games each on the real-clock 2k rung: V9.11
+  +20 =22 -6 (64.5%), V9.12 +8 =25 -15 (42.7%).** A 22-point gap on 96 games is
+  not the dice. The cap-500 net wins against our own previous version and loses
+  against a strong tactical opponent: it is over-optimistic in exactly the
+  positions Stockfish punishes, and the head-to-head arena could not see that.
+  **V9.12 is withdrawn as the upload; V9.11 is the release line again.** The live
+  tree and the candidate reference are reset to V9.11. Protocol change: a net
+  candidate must also match or beat the base on a 24-game real-clock SF@2k rung
+  before it can be released; the head-to-head arena alone is not enough for eval
+  changes. The queued cap-500/cap-800 nets stay in the pipeline and face that gate.
 - **C3 sharp-position extension (score-drop trigger, depth >= 6, one extra budget
   capped at a clock eighth)**: real-clock arena vs V9.12 +7 =11 -6 (52.1%), and
   **66.7% (+6 =4 -2) on the real-clock 2k rung** on V9.12's first-12 seed (V9.12:
