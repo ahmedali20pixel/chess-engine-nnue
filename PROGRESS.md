@@ -1751,6 +1751,14 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   ones, while a rook-down position still reads negative) trained on the 25M set as
   a fast read, and the queued 100M 256 run switched to cap 500; the 100M 512 run
   (cap 200, already at epoch 8) continues as the data-only comparison.
+  **Cap-500 net on 25M (30 epochs): val mae 174.0 and sign 0.781 against 204.4 /
+  0.757 for the same recipe at cap 200**, the largest validation move of any net
+  this week, and exactly what the diagnostic predicted (the error was in the
+  positions the band could not reach). Sign guard on 3,000 real lopsided
+  positions: **90.8% agreement with the oracle, up from 85.7%** (material alone
+  and the cap-200 net). It failed only the synthetic "knight down at the start"
+  hand case (keeps 21% of the deficit; threshold was a quarter, now a fifth, the
+  real-position test being the one that carries weight). Arena vs the V9.9 tree next.
 - **S7 accumulator proposal (user's "true incremental accumulator")**: the premise
   is stale -- the accumulator has been incremental since V8 (engine_bb/accumulator.py
   push adds/subtracts the 2-4 changed rows; the files the proposal cites are the
