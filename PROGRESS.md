@@ -1931,9 +1931,12 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   of any net), arena vs V9.13 +3 =14 -7 (41.7%). REJECTED.** The doubled
   accumulator costs about a tenth of the node rate and the better eval does not
   buy it back at this depth; its rungs run for the record. Capacity is closed at
-  256 for this search speed. Remaining eval levers: none queued -- V9.13 is the
-  end of the Sep 7 line; the next gains need a different feature set or a
-  faster forward pass, both multi-day work.
+  256 for this search speed. One band question is still open: cap 800 on the
+  100M set (12% of labels lie beyond 600 cp; the 25M cap-800 run was stopped when
+  the cap-500 family looked broken, before the pool rung showed it was not).
+  Training (Sep 8) with the same chain vs V9.13; the sign guard on lopsided
+  positions is the safety on it. Beyond that, the next gains need a different
+  feature set or a faster forward pass, both multi-day work.
 - **E cap-350 net on 25M**: val mae 185.4; arena +7 =12 -5 (54.2%), GM rung
   +8 =14 -2 (62.5%). Dominated by the 100M cap-500 net; its pool rung runs in the
   chain for the record.
