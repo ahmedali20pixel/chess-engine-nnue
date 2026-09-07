@@ -1804,9 +1804,10 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   push+pop 1.0 (make/unmake 0.4), ordering 1.3-1.6 (mergesort + SEE), pseudo
   generation 0.4-0.6, key 0.2. The forward pass is already vectorised (a
   transposed second layer and a x4 unroll were both slower); insertion sort
-  in ordering saves 0.4 us per interior node (identical order), ~10% of node
-  time, banked for the next speed bundle. Time: the sharp-position extension is
-  in its real-clock arena and rung.
+  in ordering saves 0.4 us per interior node (identical order): built as
+  cand_isort, identical node count to depth 8 (5,362,273), +5% nps under load;
+  banked for the next speed bundle. Time: the sharp-position extension is in its
+  real-clock arena and rung.
 - **Singular extensions re-tested on the V9.12 tree: +3 =16 -5 (45.8%). REJECTED**
   (54.2% on V9.9 before). With the faster tree and the wider eval the extension's
   extra nodes buy nothing; closed.
