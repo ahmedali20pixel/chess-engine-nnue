@@ -1628,8 +1628,10 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   (shard 1) / V9.5 8.3% and 12.5% / V9.3 4.2% and 0.0%** -- ordering agrees with the
   paired arenas (the old instrument
   was right about direction, wrong about scale: the UCI_Elo cap injects errors that
-  engine opponents do not make). 5k is above our level; 2k nodes is the
-  discriminating rung, ladder = 2k / 5k / 10k.
+  engine opponents do not make). 5k is above our level. **Placement ladder, first
+  rung: V9.7 vs Stockfish at 1,000 nodes per move, halved clock, 12 games: +2 =6 -4
+  (41.7%)** -- about 60 Elo below SF@1k, so 1k nodes is the discriminating rung;
+  ladder = 1k / 2k / 5k, reported per version.
 - Suite determinism: four depth-boundary corpus cases (round16 rh7/na4, round33
   nd7, round38 rc1) flip with rounding, load or node rate; they now carry a
   `boundary` decorator that reports without failing, so the freeze gate is
