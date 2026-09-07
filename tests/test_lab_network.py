@@ -30,7 +30,22 @@ class LabNetworkLayout(unittest.TestCase):
         # twice the hidden size and evaluates the mover's view; the dense reference
         # sees the mirrored board when Black is to move and flips the sign back.
         two_views = bool(int(raw["perspective"])) if "perspective" in raw else False
+        # King-bucketed nets: the piece-square rows are replicated per mover-king
+        # bucket (trainer king_bucket mapping) and the first-layer bias travels as the
+        # table's last row; the dense reference builds the same sparse input.
+        buckets = int(raw["king_buckets"]) if "king_buckets" in raw else 1
+        rows = buckets * 768
         acc = np.zeros(w1t.shape[1] * (2 if two_views else 1), dtype=np.float64)
+
+        def bucket(square: int) -> int:
+            file, rank = square % 8, square // 8
+            if buckets == 1:
+                return 0
+            if buckets == 4:
+                return (1 if file >= 4 else 0) * 2 + (1 if rank <= 1 else 0)
+            if buckets == 8:
+                return (file // 2) * 2 + (1 if rank <= 1 else 0)
+            return (file // 2) * 4 + min(rank, 3)
         rng = random.Random(31)
         board = chess.Board()
         worst = 0.0
@@ -40,7 +55,18 @@ class LabNetworkLayout(unittest.TestCase):
             board.push(rng.choice(list(board.legal_moves)))
             view = board.mirror() if two_views and board.turn == chess.BLACK else board
             x = encode_features(view).astype(np.float64)
-            hidden = np.maximum(0.0, x @ w1t.astype(np.float64) + b1)
+            if buckets > 1:
+                king = view.king(chess.WHITE)
+                assert king is not None
+                base = bucket(king) * 768
+                sparse = np.zeros(rows + 3)
+                sparse[base : base + 768] = x[:768]
+                sparse[rows] = x[768]
+                sparse[rows + 1] = x[769]
+                sparse[rows + 2] = 1.0  # the bias row
+                hidden = np.maximum(0.0, sparse @ w1t.astype(np.float64))
+            else:
+                hidden = np.maximum(0.0, x @ w1t.astype(np.float64) + b1)
             dense = float(w3 @ np.maximum(0.0, w2 @ hidden + b2) + b3)
             material = float(x[769]) * 1000.0
             expected = material + cap * np.tanh(dense)

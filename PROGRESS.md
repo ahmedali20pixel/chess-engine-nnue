@@ -1612,7 +1612,18 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   is the rollback.** Clock change folded next (V9.8 candidate): real-clock release
   arena vs V9.7 running. E2: the 25M stream finished (25,000,000 rows); the two-view
   retrain on it is running.
-- E1: the 25M Lichess stream is running (14.5M kept after 30 min).
+- E1: the 25M Lichess stream finished (25,000,000 rows); E2 (two-view 256 on 25M +
+  own d18 x5) training.
+- E3 runtime built (`cand_kb`): king-bucketed two-view accumulator -- each view's
+  piece-square rows come from the block selected by that view's king bucket (16
+  buckets: file pair x rank group, mirrored for the black view), incremental
+  updates carry the bases, a king move rebuilds both views from the table (its last
+  row is the first-layer bias), the side/material rows sit after the piece rows so
+  plain 770-row nets run unchanged. Verified with a 1-epoch 16-bucket smoke net:
+  accumulator drift 0.000000 over 1,500 random plies including king moves,
+  dense-vs-runtime worst 0.000 cp. Trainer `--king-buckets`; the layout test
+  understands bucketed tables. The real 16-bucket net trains on the 25M set as
+  soon as E2 finishes (queued).
 - Engineer 0 ranking at 5k nodes (halved clock, 24 games each, final): **V9.6 16.7%
   (shard 1) / V9.5 8.3% and 12.5% / V9.3 4.2% and 0.0%** -- ordering agrees with the
   paired arenas (the old instrument
