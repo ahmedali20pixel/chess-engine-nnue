@@ -1599,8 +1599,12 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   -39% nodes to depth 8 and oracle-agreeing moves at fixed depth: in play the bundle
   loses badly, so at least one lever is unsound at these margins (LMP from move
   3+4*depth is aggressive; IID re-searching at the same ply may be corrupting
-  killers/TT). Per the plan, the levers are now measured alone: IID-only, LMP-only,
-  SEE-prune-only candidates, bench then arena each.
+  killers/TT). Levers measured alone (bench vs the float32 tree, 6.07M nodes to
+  depth 8, 24 positions): **IID-only 6.05M, same move 24/24 -- no effect** (the
+  table move is almost always present), dropped; **LMP-only (from move 4+4*depth at
+  depth <= 3) 4.38M (-28%) but the depth-8 move changes on 11/24** -- the culprit in
+  the bundle, too aggressive at these margins, dropped for now; **SEE-prune-only
+  5.57M (-8%), same move 23/24** -- arena candidate.
 - **V9.7 FROZEN (Sep 6)**: `v97_baseline/` == live tree, `submission_v97.zip` md5
   **c9dc82b5** = V9.6 + float32 vectorised forward pass (2x nodes/s) + tablebase
   policy fix. Release arena vs V9.6 +8 =11 -5 (56.3%); fresh-extraction validation
