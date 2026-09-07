@@ -1672,7 +1672,20 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   tablebase files). Rollback: V9.8 (480bb2ad). Upload recommendation: V9.9.
   **Honest ladder, V9.9 vs V9.8 (halved clock, 12 games a rung)**: SF@1k **70.8% vs
   62.5%**, SF@2k **41.7% vs 37.5%**, SF@5k **25.0% vs 12.5%**. Every rung up; the
-  2k rung is the one to beat next.
+  2k rung is the one to beat next. **SF@2k at the real clock: +1 =6 -5 (33.3%),
+  the same as V9.8** -- and the split is the live pattern again: as White 0 wins,
+  2 draws, 4 losses by checkmate; as Black 1 win, 4 draws, 1 loss. Losses mined
+  into the sparring corpus. **The four White losses are 144-258-ply games.**
+  Replaying the clock formula over them: at our move 60 the bank is 17-23 s and
+  every move from there is played on 0.65-1.0 s (platform: ~100k nodes, depth 6-7)
+  while a node-limited opponent never slows down. The formula (moves-left 12-28)
+  spends 3-3.8 s a move in the opening and is on the increment by move 70. Every
+  clock candidate so far spent MORE early (rejected at the real clock); the
+  conservative direction was never tried.
+- **C2 slower clock (moves-left 20-45)**: opening 2.3-2.9 s a move, 30-46 s still
+  banked at move 60-80, late moves at 1.0-1.3 s. Real-clock arena vs the V9.9 tree
+  (4 x 6) + the real-clock SF@2k rung (12 games) in parallel; the rung is the
+  long-game test the arena cannot give (both arena sides drain alike).
 - **S5 on the V9.9 tree**: null move only when the static eval is at or above beta:
   -3% nodes to depth 8, same moves -- below arena resolution, not tested further.
   Singular extension of the table move (depth >= 7, verification at half depth with
