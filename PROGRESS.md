@@ -1686,6 +1686,21 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   banked at move 60-80, late moves at 1.0-1.3 s. Real-clock arena vs the V9.9 tree
   (4 x 6) + the real-clock SF@2k rung (12 games) in parallel; the rung is the
   long-game test the arena cannot give (both arena sides drain alike).
+  **Rung, same seed and openings as V9.9's: +4 =4 -4 (50.0%) vs V9.9's +1 =6 -5
+  (33.3%)**; as White 3 wins, 2 draws, 1 loss instead of 0 / 2 / 4. Twelve games,
+  but the largest single-rung swing of any change today. **Real-clock arena vs the
+  V9.9 tree: +4 =12 -8 (41.7%). REJECTED as a release.** The two instruments
+  disagree: against an opponent that drains its own clock the same way, the 25%
+  slower opening loses the middlegame before the saved time matters; against an
+  instant mover the saved time decides the endgame. The platform pool is a mix, so
+  the release test stands. Replaying intermediate settings (16-36, 18-40, 20-30)
+  over the lost games shows why the lever is small: a 129-move game has 184 s in
+  total, 1.4 s a move, and whatever the opening takes, the late moves cannot get
+  much above 1.1 s; the 20 s reserve then holds 8-14 s unspent at the end. The
+  formula's late-game spend is 0.65-0.85 s under every setting. Clock work closed:
+  the endgame has to be played better at ~1 s a move, which is search and eval.
+- **Stacking test**: singular extensions + the 512 net (two 54% candidates) as one
+  candidate vs the V9.9 tree, halved clock, 24 games.
 - **S5 on the V9.9 tree**: null move only when the static eval is at or above beta:
   -3% nodes to depth 8, same moves -- below arena resolution, not tested further.
   Singular extension of the table move (depth >= 7, verification at half depth with
