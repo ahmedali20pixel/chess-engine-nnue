@@ -210,10 +210,15 @@ def export(model: SparseEvalNet, tag: str, perspective: bool = False) -> None:
     embed = model.embed.weight.detach().numpy()[:rows]  # rows x H
     dense_w = model.dense_in.weight.detach().numpy()  # H x 2
     b1 = model.dense_in.bias.detach().numpy()
-    w1t = np.zeros((rows + 2, model.hidden), dtype=np.float32)
+    # Bucketed nets carry the first-layer bias as a final row so the runtime can
+    # rebuild an accumulator from the weight table alone (king moves change the bucket).
+    extra = 3 if model.buckets > 1 else 2
+    w1t = np.zeros((rows + extra, model.hidden), dtype=np.float32)
     w1t[:rows] = embed
     w1t[rows] = dense_w[:, 0]
     w1t[rows + 1] = dense_w[:, 1]
+    if model.buckets > 1:
+        w1t[rows + 2] = b1
     np.savez(
         LAB_DIR / f"{tag}_weights.npz",
         w1t=np.ascontiguousarray(w1t.astype(np.float32)),
