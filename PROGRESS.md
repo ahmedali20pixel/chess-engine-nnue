@@ -1742,8 +1742,14 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   against 75-83% in the two previous release arenas. **Frozen Sep 7 2026 as V9.11:
   `v911_baseline/` + `submission_v911.zip` (md5 0c710c63)**, fresh-extraction
   validation clean (init 7.7 s local, worst reply/clock 0.51). Rollback: V9.9
-  (740ad9bc). V9.10 was never frozen. Upload recommendation: V9.11. Honest ladder
-  for V9.11 running (1k/2k/5k halved, 2k real).
+  (740ad9bc). V9.10 was never frozen. Upload recommendation: V9.11.
+  **Honest ladder, V9.11 (12 games a rung; V9.9 in brackets)**: SF@1k halved 66.7%
+  (70.8), SF@2k halved **20.8%** (41.7), SF@5k halved 16.7% (25.0), **SF@2k at the
+  real clock 62.5%** (33.3; as White 4 wins 2 draws 0 losses). The real-clock rung
+  is the platform's clock and moved +29 points, in line with the release arena;
+  the halved-clock 2k drop is either the dice (12 games) or the +100 repetition
+  guard declining draws it should take against a stronger opponent at shallow
+  depth. Second 12 running on both 2k rungs to tell them apart.
 - **E-diag: is the +/-200 cp correction band compressing the eval? YES.** Measured
   on every 50th row of the 25M set (496k positions, mover-relative, targets as
   trained): 38.9% of oracle labels lie more than 200 cp from material (21.9% of
