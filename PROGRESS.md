@@ -1847,6 +1847,11 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   by 2.5 (RFP 275/ply, futility 500/1125, delta 500) on the same 24-game rung
   (V9.12: 42.7%). The cap-800 training was stopped (wrong direction until this
   is understood); the 100M cap-500 runs continue and face the same gate.
+  **Result: +8 =11 -5 (56.3%)** -- the margins recover ~13 of the 22 points but
+  the cap-500 tree still trails V9.11 (64.5%). Two follow-ups: the same tree with
+  reverse futility off entirely (rung running), and a cap-350 net as the middle
+  band (training, then arena vs V9.11 + rung gate). Until one of them beats
+  V9.11 on the rung, the eval band stays at 200.
 - **Pool crawl (browser)**: the site embeds each finished game's PGN (start FEN,
   every move with clocks) in the game page and gives each team a page listing all
   its games; an in-page crawler walks the top 80 teams plus ours (about 3,000
