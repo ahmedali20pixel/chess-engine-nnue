@@ -1724,6 +1724,19 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   plies 61-103 with ~20 s left, and **V9.9 chooses the same move as V9.10 in every
   one of them** (twice each, both trees). The lazy tree is not blundering uniquely;
   the 0-4 decisive split is the dice unless the 48-game total says otherwise.
+  **48 games: +5 =36 -7 (47.9%)**, second half +5 =16 -3. Not released on its own.
+  A tree-identical +52% that scores even over 48 real-clock games says the extra
+  half-ply is worth less than the arena's noise at this draw rate, not that it is
+  harmful; it ships inside the V9.11 bundle, which carries its own signal.
+- **V9.11 bundle** = lazy legality + float32 accumulator (+10% to depth) + a
+  horizon stalemate check in quiescence (restores the one thing lazy legality
+  dropped, for movers with at most three pieces) + repetition guard at +100 /
+  penalty 80 (58.3% halved, draws 50% -> 42%). Folded; suite + real-clock release
+  arena vs V9.9 (4 x 6) with the freeze watcher. (The first launch ran a few
+  minutes on a half-folded tree: the file-by-file copy missed the new pop
+  signature in negamax_nb.py. Killed, outputs discarded, whole tree diffed against
+  the candidate, relaunched. Fold rule from now on: rsync the whole candidate,
+  diff every package, launch in a separate step.)
 - **E-diag: is the +/-200 cp correction band compressing the eval? YES.** Measured
   on every 50th row of the 25M set (496k positions, mover-relative, targets as
   trained): 38.9% of oracle labels lie more than 200 cp from material (21.9% of
@@ -1758,6 +1771,12 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   matches the oracle there as often as material does and the cap-500 net should do
   better). King-bucketed accumulator -- already tested (kb16 on 25M: 51%, rejected;
   runtime with refresh on bucket change exists in cand_kb); revisit only on 100M.
+- **Round 48 (live, V9.9 as White vs Desai): won by checkmate**, 42 moves, 50 s left.
+  Platform: init 32.9 s of 90, 270-350k nps (0.41x local), depth 8-14 at 2-3.8 s a
+  move. Black gave two pieces for a perpetual-check attempt (20...Nf4+ 21...Bxf3+
+  22...Qh3+); the engine sidestepped the repetition at +material (23.Ke2 / 24.Kf1 /
+  25.Ke2, the root guard at +300 doing its job), won the exchange, pushed the
+  d-pawn to promotion and mated with Rxg7+ Rg8+ Qg5+ Qh6+ Bh7+ Bf6#.
 - **Draw conversion (the user's standing ask)**: the levers that were tested and
   lost -- contempt, in-tree repetition detection, mop-up, conversion modes -- all
   tried to *avoid* draws with the same eval. Draws convert when the engine is
