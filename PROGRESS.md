@@ -1634,11 +1634,19 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
 - **E2**: two-view 256 net on 25M Lichess + own d18 x5 trained (`sparse256_25m_persp`,
   val 204.4 / 0.757 on the 25M split); layout test OK; arena vs the float32 tree
   **+10 =33 -5 (55.2%) over 48 games** (33 draws: two-view nets against each other
-  repeat a lot). Folded as the V9.8 candidate; suite + real-clock release arena vs
-  V9.7, freeze only if strictly above even. **E3 (16 king buckets on the same data)**:
-  layout and accumulator tests OK, bench 6.96M nodes / 12.5 s (the bucketed table
-  changes the tree; nps 557k, no speed cost), arena vs the float32 tree **+5 =15 -4
-  (52%) after 24**, extended to 48.
+  repeat a lot). Folded as the V9.8 candidate; suite green; **release arena at the
+  real clock vs V9.7: +6 =16 -2 (58.3%)**, no failed terminations. **V9.8 FROZEN
+  (Sep 7 05:20)**: `v98_baseline/` == live tree, `submission_v98.zip` md5 **480bb2ad**
+  (V9.7 code + the 25M two-view net); fresh-extraction validation clean (init 5.9 s,
+  worst reply/clock 0.50). **This is the upload; V9.7 (c9dc82b5) is the rollback.**
+  Data volume did move the eval after all -- with the two-view layout and the
+  win-probability loss in place, 8x the Lichess positions is worth a version.
+  **E3 (16 king buckets on the same data)**: layout and accumulator tests OK, bench
+  6.96M nodes / 12.5 s (nps 557k, no speed cost), arena vs the float32 tree **+9 =31
+  -8 (51.0%) over 48. REJECTED** -- king buckets are worth nothing measurable at this
+  data size and hidden width; the king-relative line is closed for this
+  competition. Next eval item: the same 25M two-view recipe for 60 epochs
+  (validation was still improving at 30).
 - **Placement ladder, V9.7**: SF@1k nodes 41.7% (halved clock) / **58.3% at the real
   clock** (+5 =4 -3), SF@2k nodes **+0 =5 -7 (20.8%)**, SF@5k **+1 =2 -9 (16.7%)**.
   Against a fixed-node opponent the real clock helps us (more depth on our side
