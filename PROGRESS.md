@@ -1903,8 +1903,14 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   64.5% and 20 points above V9.12's 42.7%: the 100M data repairs the wide band's
   weakness on quiet openings. **Pool rung: +10 =12 -2 (66.7%)**, level with
   V9.12's 65.6% and with only two losses. Best on every instrument -> folded as
-  the V9.13 candidate (V9.12 tree, only the net differs): suite + real-clock
-  release arena vs V9.12 with the freeze watcher.
+  the V9.13 candidate (V9.12 tree, only the net differs). Suite 59 tests OK.
+  **Release arena at the real clock vs V9.12: +8 =13 -3 (60%). Frozen Sep 7 2026
+  as V9.13: `v913_baseline/` + `submission_v913.zip` (md5 683b8054)**, fresh-
+  extraction validation clean (init 7.1 s local, worst reply/clock 0.51).
+  Rollback: V9.12 (70ff848b). **Upload recommendation: V9.13.** Three net
+  releases in one day on top of the speed bundle: V9.11 -> V9.12 (band 500) ->
+  V9.13 (100M positions at band 500), each 60-64% over its predecessor at the
+  real clock, and V9.13 level with the best on both Stockfish rungs.
 - **E cap-350 net on 25M**: val mae 185.4; arena +7 =12 -5 (54.2%), GM rung
   +8 =14 -2 (62.5%). Dominated by the 100M cap-500 net; its pool rung runs in the
   chain for the record.
