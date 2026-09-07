@@ -1879,6 +1879,13 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   taking a rook into a trapped knight (+82 vs -227), 15...Qa6?? into a lost queen
   trade. This is what the curated set exposes: sharp, unbalanced positions our
   net has never seen enough of, which is exactly the pool-matched net's job.
+  **V9.12 on the pool rung, same seeds: +10 =9 -5 (60.4%) against V9.11's 39.6%.**
+  The two instruments point opposite ways: from GM-book openings the cap-200 net
+  is 22 points better over 96 games; from the platform's curated openings the
+  cap-500 net is 21 points better over 48, and it beat V9.11 head-to-head 62%.
+  The curated set is what the platform plays. Both pool rungs are being extended
+  to 48 games, and the margin-scaled cap-500 tree (56% on the GM rung) is queued
+  on the pool rung behind them; the upload decision follows the 48-game totals.
   The 40k pool positions are labelled (depth 18). The pool-matched net (100M +
   own + pool x5, cap 200) now trains first; the cap-500+own run is deferred
   because that band keeps failing the rungs. The 100M cap-500 base net finished
