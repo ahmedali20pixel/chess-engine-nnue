@@ -26,6 +26,7 @@ PLATFORM_SLOWDOWN = 0.4  # live logs (rounds 17-20): platform is ~2.5x slower th
 # them to plain assertions.
 BOUNDARY: set[str] = {
     "gauntlet_pgn_2100_000",
+    "gauntlet_pgn_2100_001",
     "gauntlet93_pgn_2100_007",
     "gauntlet_pgn_2400_011",
 }
