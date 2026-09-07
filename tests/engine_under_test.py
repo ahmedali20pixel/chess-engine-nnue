@@ -12,6 +12,11 @@ from types import ModuleType
 from typing import Any
 
 if os.environ.get("AICHESS_ENGINE") == "bb":
+    # The agent entry selects the shipped network (weights/eval_lab_weights.npz with
+    # its correction weight) at import. Without it the tests would search with the
+    # base network the lab nets replaced -- which is what happened from V9.2 to V9.13
+    # (found Sep 7 2026): every corpus replay judged the wrong eval.
+    import engine_bb.agent_entry  # noqa: F401
     import engine_bb.search as search_module
     from engine_bb.search import Searcher
 

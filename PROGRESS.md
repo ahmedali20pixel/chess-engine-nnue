@@ -1970,6 +1970,22 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   won, tablebases from move 62 to the mate). The +100 guard declined the third
   repetition at move 52 (Ra7+ Ra6+ Ra7+ then Bd3). Clock: 1.0-1.5 s a move from
   move 45, 15 s at move 61, the last 17 moves instant on the tablebase.
+- **Rounds 53-55 (live, V9.11: L as Black vs Hephaestus, D as White vs Checkmate
+  Capital, L as Black vs Imperial Larper).** Stockfish depth 14: R53 a slow bleed
+  of 130-250 cp errors from 20...Bxe1 on (the exchange grab), 33...Qb5 the worst,
+  then a collapse into mate; R54 was +252 at move 19 and +266 at move 33, gave it
+  back (19.Bb6, 33.Rh5) into a dead-drawn bishop ending shuffled to a threefold;
+  R55 a run of 120-240 cp errors from 14...Na2 through 17...Qxa4 and 18...Rfe8
+  into 19.Nxg6! and mate. None was a clock problem (40-68 s left); all are sharp
+  middlegame judgement, the pattern the pool rung measures. All three games were
+  the cap-200 net; V9.13 (cap 500, 100M) scores +22 points on that rung.
+- **Test-harness defect found and fixed (Sep 7 night)**: `tests/engine_under_test.py`
+  imported the search directly and never selected the shipped network, so every
+  corpus replay since V9.2 searched with the base pre-V9.2 net. Arenas, rungs and
+  the freeze validation run the real agent and were never affected; the corpus
+  bookkeeping (known-open / boundary lists) was measured on the wrong eval. The
+  harness now imports the agent entry (which selects the shipped net), and the
+  corpora are being re-run on V9.13 to re-baseline the lists.
 - **Draw conversion (the user's standing ask)**: the levers that were tested and
   lost -- contempt, in-tree repetition detection, mop-up, conversion modes -- all
   tried to *avoid* draws with the same eval. Draws convert when the engine is
