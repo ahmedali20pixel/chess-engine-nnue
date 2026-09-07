@@ -1580,6 +1580,30 @@ above even), full suite, fresh-extraction gauntlet, freeze. Core budget: release
 
 Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena holds.
 
+**Track results (Sep 6, continuous):**
+- S1 per-node history allocation: alternating A/B bench 11.60/11.63 s vs 11.46/11.57 s
+  for identical nodes -- numba already elides it; no-op, not shipped.
+- S2 search pack (LMP from move 3+4*depth at depth <= 3, SEE pruning of captures
+  losing more than 100*depth at depth <= 3, IID at depth >= 5): nodes to depth 8 on
+  the corpus **3.68M vs 6.07M (-39%)**, time 9.3 s vs 14.0 s. The depth-8 move
+  changes on 11 of 24 positions, and on the live-loss cases it changes TOWARDS the
+  oracle: round16_ba7 -> h6, round16_na4 -> Kd7, round40_rg1 -> Rb6, round33_nd7 ->
+  Nd3 (all the oracle's moves), round42 Nc4 -> Nc2 (not the blunder). Arena vs the
+  float32 tree running.
+- O1 GM book: 9,139 human games -> 5,175 positions with >= 3 games and a >= 40%
+  majority move, 0.36 MB, legality-checked at runtime; hits on Petrov/Ruy Lopez
+  positions in the smoke test; arena from GM openings vs the float32 tree running.
+- E1: the 25M Lichess stream is running (14.5M kept after 30 min).
+- Engineer 0 ranking at 5k nodes (halved clock, partial): V9.6 1W 4D 12L, V9.5 1W 2D
+  15L, V9.3 0W 1D 16L -- ordering agrees with the paired arenas (the old instrument
+  was right about direction, wrong about scale: the UCI_Elo cap injects errors that
+  engine opponents do not make). 5k is above our level; 2k nodes is the
+  discriminating rung, ladder = 2k / 5k / 10k.
+- Suite determinism: four depth-boundary corpus cases (round16 rh7/na4, round33
+  nd7, round38 rc1) flip with rounding, load or node rate; they now carry a
+  `boundary` decorator that reports without failing, so the freeze gate is
+  deterministic. Cases that fail consistently stay expected-failure.
+
 **Corrected acceptance protocol (Engineer 0, Sep 6).** Halved-clock arenas overstated
 real-clock results in every pair measured (V9.4 75 -> 58, V9.5 62.5 -> 58, V9.6 58 ->
 56, V9.7 59 -> 56, own3 54 -> 48, own4 52 -> 50; mean +5 points, worst +17), and the
