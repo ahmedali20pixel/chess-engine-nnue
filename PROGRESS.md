@@ -1626,7 +1626,10 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   REJECTED**. Search-aware time extension re-tested at the REAL clock vs V9.7 (its
   earlier rejection was at the halved clock): **+2 =7 -3 (45.8%), REJECTED**. The
   selectivity and time tracks are closed for this competition: every lever measured
-  alone is neutral or negative in play at these margins; the search's remaining
+  alone is neutral or negative in play at these margins (milder LMP variants: depth
+  <= 2 from move 6+4d cuts 33% of nodes but changes 8/24 depth-8 moves; depth 1 only
+  from move 12 changes 7/24 and searches MORE nodes, 6.70M vs 6.07M, through
+  table interactions); the search's remaining
   gains are speed (float32 shipped, staged generation +4% held).
 - **E2**: two-view 256 net on 25M Lichess + own d18 x5 trained (`sparse256_25m_persp`,
   val 204.4 / 0.757 on the 25M split); layout test OK; arena vs the float32 tree
