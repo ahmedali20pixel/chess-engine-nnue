@@ -1920,8 +1920,11 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   positions, however well it knows them. REJECTED (GM rung 52.1%, pool rung
   52.1% for the record). The cap-500 pool-augmented net finished: val mae 173.6,
   sign 0.786, identical to the base 100M cap-500 net (173.9 / 0.787), so the 40k
-  pool positions at x5 do not move the validation set; its arena vs V9.13, GM
-  rung and pool rung decide whether they move the games.
+  pool positions at x5 do not move the validation set. **Arena vs V9.13: +6 =13 -5
+  (52.1%)**: they do not move the games either. Not extended (the two nets are
+  the same net by every measure); the rungs run for the record. The pool-data
+  lever is closed: the platform's openings are covered by the 100M set, and what
+  the pool crawl bought was the instrument, not the training data.
 - **E cap-350 net on 25M**: val mae 185.4; arena +7 =12 -5 (54.2%), GM rung
   +8 =14 -2 (62.5%). Dominated by the 100M cap-500 net; its pool rung runs in the
   chain for the record.
