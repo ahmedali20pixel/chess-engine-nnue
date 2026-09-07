@@ -1911,6 +1911,12 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   releases in one day on top of the speed bundle: V9.11 -> V9.12 (band 500) ->
   V9.13 (100M positions at band 500), each 60-64% over its predecessor at the
   real clock, and V9.13 level with the best on both Stockfish rungs.
+- **E pool-matched net at cap 200 (100M + own + 40k top-bot positions x5)**: arena
+  vs V9.13 **+0 =13 -11 (27.1%)**. Against the cap-500 100M net the band decides,
+  not the pool data: a cap-200 net cannot express what V9.13 sees in the sharp
+  positions, however well it knows them. REJECTED; the cap-500 pool-augmented
+  net (training next) is the one that can tell whether the pool positions add
+  anything on top of the band.
 - **E cap-350 net on 25M**: val mae 185.4; arena +7 =12 -5 (54.2%), GM rung
   +8 =14 -2 (62.5%). Dominated by the 100M cap-500 net; its pool rung runs in the
   chain for the record.
@@ -1985,7 +1991,14 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   the freeze validation run the real agent and were never affected; the corpus
   bookkeeping (known-open / boundary lists) was measured on the wrong eval. The
   harness now imports the agent entry (which selects the shipped net), and the
-  corpora are being re-run on V9.13 to re-baseline the lists.
+  corpora were re-run on V9.13 to re-baseline the lists. **With the real net,
+  twelve sparring cases and three live-loss cases that were "open" are solved**
+  (among them round16_ba7, open since V9, and eight of the original UCI_Elo
+  gauntlet cases), and three cases the base net avoided are repeated
+  deterministically by V9.13 (listed known-open). The accumulator test now
+  rebuilds from the selected net's table, and the python-chess equivalence test
+  selects the base net for its own duration, since that is the net the reference
+  engine evaluates with.
 - **Draw conversion (the user's standing ask)**: the levers that were tested and
   lost -- contempt, in-tree repetition detection, mop-up, conversion modes -- all
   tried to *avoid* draws with the same eval. Draws convert when the engine is
