@@ -1811,6 +1811,21 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   22...Qh3+); the engine sidestepped the repetition at +material (23.Ke2 / 24.Kf1 /
   25.Ke2, the root guard at +300 doing its job), won the exchange, pushed the
   d-pawn to promotion and mated with Rxg7+ Rg8+ Qg5+ Qh6+ Bh7+ Bf6#.
+- **Round 49 (live, V9.9 as Black vs archierayteam): lost by checkmate**, 28 moves,
+  54.6 s left. Stockfish depth 16 on Black's moves: the queen raids were sound
+  and V9.9 stood **+150 at move 23** (London System, queen took c5, c3, then e3
+  and g5). It lost the game in three moves: 21...Qe3 (+122 -> +57; Qe7 back to
+  defend), 22...Rb8 (+85 -> +31), **23...Qe5?? (+150 -> -59)** allowing 24.Rxd7!
+  Kxd7 25.Rxf7+ with the king caught in the centre, then 27...Rh6 and 29...Qxa2??
+  into mate. Moves 22-27 were searched to depth 8 at 2.0-2.8 s (270k nps) with
+  60 s on the clock. Replayed at platform budget (empty table, 0.4x): V9.9 and the
+  V9.12 tree both repeat 21...Qe3 and 27...Rh6 deterministically and both avoid
+  22...Rb8 and 23...Qe5 (they play Rd8) -- so the decisive blunder came from the
+  table state and clock of the live game, not from a fixed-depth preference. The
+  pattern is the known one: a won position with the king in the centre and the
+  queen away, at depth 8. Cases added to the live loss corpus. The game was played
+  by V9.9; V9.11 (+52% nodes) and V9.12 (eval band) were frozen after it started
+  and are the answer to exactly this depth-8 blindness -- V9.12 needs uploading.
 - **Draw conversion (the user's standing ask)**: the levers that were tested and
   lost -- contempt, in-tree repetition detection, mop-up, conversion modes -- all
   tried to *avoid* draws with the same eval. Draws convert when the engine is

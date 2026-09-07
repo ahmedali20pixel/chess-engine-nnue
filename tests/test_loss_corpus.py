@@ -59,6 +59,14 @@ FORBIDDEN = {
     "round40_rg1": {"b1g1"},
     "round38_rc1": {"f1c1"},
     "round35_ra8": {"a5a8"},
+    # Round 49 (V9.9 as black, lost from +150): the queen stayed away from a king in
+    # the centre. 21...Qe3 (Qe7 back to defend), 22...Rb8 (Rc8), 23...Qe5?? allowing
+    # 24.Rxd7! Kxd7 25.Rxf7+, and 27...Rh6 in the lost position. Moves 22-27 were
+    # searched to depth 8 at 2-3 s with 60 s on the clock.
+    "round49_e3": {"g5e3"},
+    "round49_rb8": {"a8b8"},
+    "round49_qe5": {"e3e5"},
+    "round49_rh6": {"h8h6"},
 }
 # Live mistakes the python-chess engine still repeats at platform budget (the move only
 # changes at depth 5+) are marked with open_on_python_chess: the bitboard port reaches
@@ -187,6 +195,28 @@ class LiveLossCorpus(unittest.TestCase):
         a technique miss: the engine wins slower, then repeated. The WDL nets find
         the other two round-19 moves (Rd5, Re6 at depth 12) at platform budget."""
         self._check("round19_h4")
+
+    @unittest.expectedFailure
+    def test_round49_e3(self) -> None:
+        """21...Qe3 instead of Qe7: the queen stays out while the king sits in the
+        centre. V9.9 and V9.12 both repeat it at platform budget, depth 9."""
+        self._check("round49_e3")
+
+    def test_round49_rb8(self) -> None:
+        self._check("round49_rb8")
+
+    @boundary
+    def test_round49_qe5(self) -> None:
+        """23...Qe5?? (+150 -> -59, allows Rxd7! Kxd7 Rxf7+). Avoided from an empty
+        table at platform budget (Rd8) by V9.9 and V9.12 alike; played live at depth
+        8 with the table carried over from the previous moves."""
+        self._check("round49_qe5")
+
+    @unittest.expectedFailure
+    def test_round49_rh6(self) -> None:
+        """27...Rh6 in a lost position (-206 -> -485); Qe5 held longer. Repeated at
+        platform budget by V9.9 and V9.12."""
+        self._check("round49_rh6")
 
     def test_round10_g5(self) -> None:
         self._check("round10_stocked")
