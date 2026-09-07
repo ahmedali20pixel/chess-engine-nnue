@@ -1790,8 +1790,17 @@ Order of folding: S1 -> S2 -> T1 -> O1 -> E2 -> S3 -> E3, each only if its arena
   a clean sweep, the 2k rungs are within 12-game noise of each other. Second 12
   at 2k halved: 50.0%, **pooled 24: +6 =10 -8 (45.8%)** against V9.11's 37.5% and
   V9.9's 41.7%. The nine real-clock draws against SF@2k are positions our eval
-  holds below +100, where the guard leaves the repetition alone (second 12 at the
-  real clock running).
+  holds below +100, where the guard leaves the repetition alone. Second 12 at the
+  real clock: 41.7%; **pooled 24: +4 =15 -5 (47.9%) against V9.11's 66.7% on the
+  same instrument** -- while V9.12 beat V9.11 62% head-to-head. Either the dice
+  (the difference is ~1.5 SD) or the wider band is over-optimistic in exactly the
+  positions Stockfish exploits. 24 more real-clock 2k games each for V9.11 and
+  V9.12 running, for 48-game totals, before anything else is folded on top of V9.12.
+- **C3 sharp-position extension (score-drop trigger, depth >= 6, one extra budget
+  capped at a clock eighth)**: real-clock arena vs V9.12 +7 =11 -6 (52.1%), and
+  **66.7% (+6 =4 -2) on the real-clock 2k rung** on V9.12's first-12 seed (V9.12:
+  54.2%). Extended to 48 arena games and 24 rung games; folds with the banked
+  insertion sort if the pooled arena holds at or above 55% and the rung stays ahead.
 - **Plan after round 49 ("50% is not enough")**. The eval is the lever that moved
   today (the band alone was +62%), so the eval queue is the plan: (1) 100M cap-500
   (training, epoch ~8/30); (2) 512-hidden cap-500 on 25M (epoch ~20/30); (3) cap
