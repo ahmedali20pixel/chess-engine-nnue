@@ -44,6 +44,10 @@ BOUNDARY: set[str] = {
     # inside the suite (sp5k_v98_pgn_010). Load decides, both ways.
     "sp2k_real_v98_pgn_004",
     "sp5k_v98_pgn_010",
+    # On the V9.16 tree (Sep 9 2026): each passed in one suite run and failed in the
+    # next under different load. One depth apart, both ways.
+    "gauntlet92_pgn_2400_004",
+    "sp5k_v98_pgn_003",
 }
 KNOWN_OPEN: set[str] = {
     # gauntlet_pgn_2100_002: open since V9, solved by V9.10's lazy legality (depth).
@@ -89,8 +93,8 @@ KNOWN_OPEN: set[str] = {
     # pool_rung_v911_s921_pgn_011 (unlisted above) and repeats these four, three of
     # three at platform budget. 2400_004 and v98_005 avoid the move at the full local
     # budget (one depth away); 5k_003 and s920_001 repeat at either budget.
-    "gauntlet92_pgn_2400_004",
-    # sp5k_v98_pgn_003: reopened by V9.14, solved again on the V9.16 tree (Sep 9 2026).
+    # gauntlet92_pgn_2400_004 and sp5k_v98_pgn_003: reopened by V9.14, flipping with
+    # machine load on the V9.16 tree (Sep 9 2026) -> BOUNDARY.
     "sp2k_real_v98_pgn_005",
     "pool_rung_v911_s920_pgn_001",
 }
