@@ -2633,3 +2633,6 @@ king or its plausible castling destination, damped when queens are off).
   seen twice (512 net, depth pack): self-play gains and rung gains diverge; the pool
   rung is the gate for every candidate. Next: IIR alone on the rung (the null-move
   change is the likelier culprit: R = 3 + depth // 4 prunes more where Stockfish punishes).
+- **IIR alone (`cand_iir`, V9.14 + internal iterative reduction): no gain, dropped.** Pool
+  rung seeds 920/921: +12 =10 -2 (70.8%) vs V9.14's 81.3% on the same seeds (depth pack
+  62.5%). Bench -4% nodes. Not worth a mirror arena; the V9.14 search stands.
