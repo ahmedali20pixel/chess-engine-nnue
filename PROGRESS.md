@@ -2697,3 +2697,10 @@ king or its plausible castling destination, damped when queens are off).
   ones, and the platform pairs by rating. Kept at +100. An opponent-strength-aware guard
   (play on only when the game's eval trajectory shows the opponent erring) is the natural
   follow-up but is untested.
+- **Own-game retrain (`sparse256_100m_own914`, 6,764 V9.14 positions at d18 x5, val mae 174.2):
+  effectively REJECTED.** Mirror arena +7 =13 -4 (56.2%/24); GM rung +12 =9 -3 (68.8%); pool
+  rung cut at 21 of 24 games by the heat pause: +7 =10 -4 (57.1%) vs V9.14's 81.3% on the same
+  seeds. Ten draws in 21 against the strong opponent -- the retrained net is more drawish.
+- **Heat pause #2 (Sep 8 late)**: every arena, Stockfish and chain process killed; the
+  adaptive-guard tests (`cand_adaptive`: guard 100 -> 40 only after the opponent hands us an
+  80 cp swing) had 1 of 48 games played and restart from scratch on resume.
