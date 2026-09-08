@@ -2608,3 +2608,6 @@ king or its plausible castling destination, damped when queens are off).
   +10 =11 -3 (64.6%) vs 62.5%; POOL rung +12 =10 -2 (70.8%) vs the shipped net's 81.3% on the
   same seeds. A lower validation error again fails to translate: the wider band adds
   nothing the search can use at platform depth. Cap 500 stays.
+- 5k-node Stockfish rung on the POOL book (halved clock, seed 930, 12 games each, side by
+  side): V9.13 +1 =5 -6 (29.2%), V9.14 +2 =4 -6 (33.3%). Both below par against a ~2600+
+  opponent; V9.14 a shade ahead, within noise. The 2k rung is where the gain shows.
