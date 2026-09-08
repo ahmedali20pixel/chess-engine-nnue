@@ -2618,3 +2618,9 @@ king or its plausible castling destination, damped when queens are off).
   rung running. **Promoted to the V9.15 release path**: folded into the live tree (only
   `engine_bb/negamax_nb.py`), suite on the bitboard engine -> `suite_v915.out`, real-clock
   release arena vs `v914_baseline` (4 x 6, pool book) -> `arenaR915_*`, `watch_v915.sh`.
+- **Depth pack pool rung (seeds 920/921): +10 =10 -4 (62.5%) vs V9.14's +16 =7 -1 (81.3%)** on
+  the same seeds -- the mirror said +7 points, the rung says -19. Same conflict as the
+  512 net, the other way round. **Freeze HELD** (`watch_v915.sh` stopped; the release
+  arena runs on for information). Both versions get 24 more rung games on seeds 922/923
+  under the same load before a decision; the rung, not the mirror, is the gate for what
+  the platform's strong opponents see.
