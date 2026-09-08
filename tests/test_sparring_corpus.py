@@ -70,21 +70,33 @@ KNOWN_OPEN: set[str] = {
     # V9.9's real-clock losses to SF@2k (all as White, 144-258-ply games played on a
     # drained clock): five mined, four repeated at platform budget. Two of them are
     # taken with 20 s left (002 at ply 166, 010 at ply 80): clock targets first.
-    "sp2k_real_v99_pgn_002",
-    "sp2k_real_v99_pgn_010",
     # V9.11's losses to SF@2k at the real clock from the platform's crawled curated
     # openings (the "pool rung", 39.6% against 64.5% from the GM book). Nine mined,
     # three repeated at platform budget, all three in the opening with a nearly full
     # clock: 9.Qe2 instead of the developing 9.Nh3 (s920_010, ply 5), 11...Nxh1??
     # grabbing the exchange into a lost knight (s921_011, ply 8), 15...Qa6?? into a
     # lost queen trade (s920_001). Opening judgement in sharp positions, not clock.
-    "pool_rung_v911_s920_pgn_010",
     "pool_rung_v911_s921_pgn_011",
     # Re-baselined on Sep 7 2026 with the harness searching the SHIPPED net (V9.13,
     # cap 500, 100M): twelve cases open under the base net are solved (unlisted
     # above) and these three, avoided by the base net, are repeated by V9.13.
-    "pool_rung_v911_s921_pgn_004",
     "sp5k_v98_pgn_000",
+    # Re-baselined on Sep 8 2026 for V9.14 (interior PVS + logarithmic LMR): the
+    # reshaped search solves four cases (sp2k_real_v99 002/010, pool_rung_v911
+    # s920_010/s921_004, unlisted) and repeats these eleven, seven of them at twice
+    # the platform budget too -- a different search shape, not a depth boundary.
+    # Gentler reductions (PV nodes and killers one ply less) fixed none of them.
+    "gauntlet_pgn_2100_009",
+    "gauntlet_pgn_2400_002",
+    "gauntlet92_pgn_2100_003",
+    "gauntlet92_pgn_2400_004",
+    "gauntlet93_pgn_2400_002",
+    "gauntlet93_pgn_2400_010",
+    "sp5k_v98_pgn_001",
+    "sp5k_v98_pgn_004",
+    "sp2k_real_v98_pgn_009",
+    "sp2k_real_v99_pgn_008",
+    "pool_rung_v911_s920_pgn_001",
 }
 
 

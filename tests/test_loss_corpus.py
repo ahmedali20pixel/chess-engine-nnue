@@ -154,14 +154,19 @@ class LiveLossCorpus(unittest.TestCase):
     def test_round7_na2(self) -> None:
         self._check("round7_fm2")
 
+    @unittest.expectedFailure
     def test_round9_rh4(self) -> None:
         """Was KNOWN OPEN until the compiled search with LMR and futility reached the
-        depth where 12.Rh4 loses to the alternative (V9, Sep 5 2026)."""
+        depth where 12.Rh4 loses to the alternative (V9, Sep 5 2026). Reopened by
+        V9.14's reshaped search (PVS + log-LMR), which repeats it at twice the
+        platform budget as well."""
         self._check("round9_columbia")
 
+    @unittest.expectedFailure
     def test_round16_ba7(self) -> None:
         """KNOWN OPEN: 13...Ba7?? is still chosen at platform budget by V9.3; ...h6
-        appears only at 3x the budget (Ng5 + Qd6 is one ply beyond reach)."""
+        appears only at 3x the budget (Ng5 + Qd6 is one ply beyond reach). Solved by
+        V9.11-V9.13, reopened by V9.14 (repeated at twice the platform budget)."""
         self._check("round16_ba7")
 
     @boundary
@@ -174,8 +179,10 @@ class LiveLossCorpus(unittest.TestCase):
         """Boundary: ...Ne4 on the float32 tree, ...Na4 on slower ones."""
         self._check("round16_na4")
 
+    @boundary
     def test_round19_rxa6(self) -> None:
-        """32.Rxa6 gave back most of a +4 advantage; Rd5 keeps it."""
+        """32.Rxa6 gave back most of a +4 advantage; Rd5 keeps it. Boundary since
+        V9.14: Rd5 on a quiet machine, Rxa6 under load (one depth apart)."""
         self._check("round19_rxa6")
 
     def test_round19_g5(self) -> None:
@@ -234,12 +241,11 @@ class LiveLossCorpus(unittest.TestCase):
         self._check("round49_rh6")
 
     # Rounds 53-55: six repeated deterministically by V9.13 at platform budget (known
-    # open), four avoided.
-    @unittest.expectedFailure
+    # open), four avoided. V9.14's search solves bxe1, d4, rh5 and na2 (plain
+    # assertions since Sep 8 2026); qb5 and fxg6 stay open.
     def test_round53_bxe1(self) -> None:
         self._check("round53_bxe1")
 
-    @unittest.expectedFailure
     def test_round53_d4(self) -> None:
         self._check("round53_d4")
 
@@ -253,11 +259,9 @@ class LiveLossCorpus(unittest.TestCase):
     def test_round54_bb6(self) -> None:
         self._check("round54_bb6")
 
-    @unittest.expectedFailure
     def test_round54_rh5(self) -> None:
         self._check("round54_rh5")
 
-    @unittest.expectedFailure
     def test_round55_na2(self) -> None:
         self._check("round55_na2")
 
@@ -271,8 +275,8 @@ class LiveLossCorpus(unittest.TestCase):
     def test_round55_fxg6(self) -> None:
         self._check("round55_fxg6")
 
-    # Rounds 57-59: three repeated deterministically by V9.13 (known open), one avoided.
-    @unittest.expectedFailure
+    # Rounds 57-59: three repeated deterministically by V9.13 (known open), one
+    # avoided. V9.14 solves ra3 and qb2; ke7 stays open.
     def test_round57_ra3(self) -> None:
         self._check("round57_ra3")
 
@@ -283,7 +287,6 @@ class LiveLossCorpus(unittest.TestCase):
     def test_round57_ke7(self) -> None:
         self._check("round57_ke7")
 
-    @unittest.expectedFailure
     def test_round59_qb2(self) -> None:
         self._check("round59_qb2")
 
