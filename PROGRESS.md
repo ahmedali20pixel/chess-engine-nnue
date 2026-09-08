@@ -2649,3 +2649,8 @@ king or its plausible castling destination, damped when queens are off).
   sigma calls, not proofs. Rule from here: candidates compare on the SAME seeds, 48 games
   minimum, and the upload decision on 96. V9.13 is now playing seeds 922-927 (72 games) to
   give a 96 vs 96 comparison with V9.14 behind the upload recommendation.
+- **Upload decision on 96 vs 96 (pool rung, Stockfish 2k nodes, real clock, seeds 920-927):
+  V9.14 +51 =34 -11 (70.8%) vs V9.13 +35 =48 -13 (61.4%).** Sixteen more wins, fourteen
+  fewer draws, two fewer losses, on identical openings: the search change converts
+  draws into wins against the strong opponent. Difference +9.4 points at about 7 points
+  sigma. **V9.14 confirmed as the upload; rollback V9.13.**
