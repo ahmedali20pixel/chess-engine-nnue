@@ -2611,3 +2611,10 @@ king or its plausible castling destination, damped when queens are off).
 - 5k-node Stockfish rung on the POOL book (halved clock, seed 930, 12 games each, side by
   side): V9.13 +1 =5 -6 (29.2%), V9.14 +2 =4 -6 (33.3%). Both below par against a ~2600+
   opponent; V9.14 a shade ahead, within noise. The 2k rung is where the gain shows.
+- **Depth pack (`cand_depth`): internal iterative reduction (no table move at depth >= 4, not
+  in check: depth - 1) + null-move reduction 3 + depth // 4 (was 2, 3 from depth 6).** Depth-7
+  bench 2.04M nodes in 1.98 s (V9.14: 2.42M / 2.28 s). Paired halved-clock arena vs V9.14 on
+  the pool book, 48 games: **+13 =29 -6 (57.3%)**, no failures (first 24: +9 =13 -2). Pool
+  rung running. **Promoted to the V9.15 release path**: folded into the live tree (only
+  `engine_bb/negamax_nb.py`), suite on the bitboard engine -> `suite_v915.out`, real-clock
+  release arena vs `v914_baseline` (4 x 6, pool book) -> `arenaR915_*`, `watch_v915.sh`.
