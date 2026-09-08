@@ -2800,3 +2800,8 @@ king or its plausible castling destination, damped when queens are off).
   rung 70.8% vs 62.5%, every instrument leans positive and none is negative. **Promoted to the
   V9.17 release path**: net folded into `weights/eval_lab_weights.npz` on the V9.16 tree,
   suite (bb), 24 halved-clock games vs `v916_baseline` from the pool book, `watch_v917.sh`.
+- **V9.17 (endgame net) REJECTED at the release gate**: arena vs `v916_baseline` from the pool
+  book +5 =13 -6 (47%), and the suite reopened three live-loss cases (round19 h4, round57 a4,
+  round59 qb2) plus sparring flips both ways. The rung's +2 points was noise; the net is not
+  a clear improvement and is not shipped. Live tree restored to V9.16 (net md5 75c68ff3).
+  **Final upload recommendation: V9.16 (cfb1c03f); rollback V9.15 (2f8f2e75).**
