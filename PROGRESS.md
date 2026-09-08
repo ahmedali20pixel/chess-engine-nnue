@@ -2551,3 +2551,11 @@ king or its plausible castling destination, damped when queens are off).
   games: **+7 =28 -13 (43.7%)**, no failures. The Stockfish rungs had favoured it (GM
   68.8%, pool 64.6%) but the head-to-head is the primary gate and it is also ~30%
   slower per node. `cand_v914n` stays unused; V9.13 remains the upload.
+- **Search: interior PVS + logarithmic LMR table (`cand_pvslmr`): NEUTRAL head-to-head.**
+  Every move after the first is searched on a null window and re-searched on a fail
+  high; the reduction is `max(1, int(0.75 + ln(depth) * ln(move_index) / 2.25))`
+  instead of a fixed one ply. Depth-7 bench 2.42M nodes in 2.28 s vs 3.88M in 4.96 s
+  (LMR-only 2.35M/2.49 s, PVS-only 3.97M/4.23 s). Paired halved-clock arena vs V9.13
+  on the pool book, 48 games: **+8 =32 -8 (50.0%)**, no failures. The depth gain buys
+  nothing against itself at this clock; pool rung (vs Stockfish 2k nodes) next, since
+  extra depth may pay against stronger opposition rather than in the mirror match.
