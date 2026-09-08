@@ -2779,3 +2779,9 @@ king or its plausible castling destination, damped when queens are off).
   (`tests/test_book.py`). The round-70 start now answers from the book in 0.6 ms with the
   same move Stockfish prefers. V9.16 gate launched: suite (bb) + 24 halved-clock games vs
   `v915_baseline` from the pool book (the book fires in every game) + `watch_v916.sh`.
+- **V9.16 FROZEN (Sep 9 2026, ~03:00)**: `submission_v916.zip` md5 cfb1c03fb7e3778af5b2d6afa7b1cb7f,
+  `v916_baseline/`. V9.15 + the opening book (`weights/opening_book.json`, 88 KB, in the zip,
+  hash verified). Gate: arena vs `v915_baseline` from the pool book +3 =19 -2 (52%, 24 halved
+  games), suite OK (80 tests, bb engine), sandbox init 8.3 s, worst reply/clock 0.51, wins
+  both colours vs greedy from the extracted zip. **Upload recommendation: V9.16; rollback
+  V9.15 (2f8f2e75).**
