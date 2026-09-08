@@ -2578,3 +2578,10 @@ king or its plausible castling destination, damped when queens are off).
   so it is dropped. The equivalence test's exact best-move check now carries the same
   3 cp float32 tolerance as its score check (the round-24 case failed on V9.13 too).
   `ref_latest` is now the V9.14 tree, so the cap-800 and kb16 chains compare on it.
+- **V9.14 FROZEN (Sep 8 2026)**: `submission_v914.zip` md5 aab94f74a5d1178a08dbbffc577f1b80,
+  `v914_baseline/` == live tree. Suite OK (73 tests, 8 expected failures, 1 skipped) after
+  the corpus re-baseline. Extracted copy: wins both colours vs greedy; sandbox init 12.0 s
+  (x2 = 24 s of the budget); worst reply/clock 0.51 at 800 ms. Contents vs V9.13:
+  interior PVS + logarithmic LMR table (`engine_bb/negamax_nb.py`), king-bucket runtime
+  (inert for the shipped net). Same net as V9.13 (`sparse256_100m_cap500`, cap 500).
+  **Upload recommendation: V9.14; rollback V9.13 (683b8054).**
