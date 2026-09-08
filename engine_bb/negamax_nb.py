@@ -206,7 +206,7 @@ def negamax(
             abort, tt, killers, history, weights, correction_weight, extended, cap,
             extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
         )
-        accumulator.pop(state, undo, acc, w1t)
+        accumulator.pop(state, undo, acc, acc_stack, w1t)
         if score == -ABORTED or score == ABORTED:
             return ABORTED
         tt_searched = True
@@ -266,14 +266,14 @@ def negamax(
         is_cap = (core.move_flags(move) & core.FLAG_CAPTURE) != 0
         accumulator.push(state, undo, move, acc, acc_stack, w1t)
         if core.is_attacked(state, core.king_square(state, mover), 1 - mover):
-            accumulator.pop(state, undo, acc, w1t)
+            accumulator.pop(state, undo, acc, acc_stack, w1t)
             continue  # illegal: left the king in check
         legal_index = legal  # legal moves before this one, as the old ordering counted
         legal += 1
         gives_check = core.in_check(state)
         quiet = not is_cap and core.move_promo(move) == 0 and not gives_check
         if futile and legal_index > 0 and quiet:
-            accumulator.pop(state, undo, acc, w1t)
+            accumulator.pop(state, undo, acc, acc_stack, w1t)
             continue
         reduce = (
             use_lmr
@@ -300,7 +300,7 @@ def negamax(
                 abort, tt, killers, history, weights, correction_weight, extended, cap,
                 extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
             )
-        accumulator.pop(state, undo, acc, w1t)
+        accumulator.pop(state, undo, acc, acc_stack, w1t)
         if score == -ABORTED or score == ABORTED:
             return ABORTED
         if score > best_score:

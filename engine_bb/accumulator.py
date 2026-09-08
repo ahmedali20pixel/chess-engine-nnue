@@ -10,7 +10,16 @@ no per-ply copy of the vector is made and the forward pass reads it without
 conversion. Drift from float32 reassociation is far below a centipawn over a
 search (the accumulator is rebuilt from scratch at every root). The side-to-move
 and material columns are not piece-square terms and are applied at evaluation
-time."""
+time.
+
+King-bucketed tables (training/train_sparse.py --king-buckets) replicate the 768
+piece-square rows once per bucket of the viewing side's king square, so a view is
+read from the block chosen by its own king: view 0 by White's king, the mirrored
+view 1 by Black's king mirrored. Such a table is [buckets*768 rows, stm, material,
+bias]. A king move can change the mover's bucket, so push saves the accumulator on
+acc_stack for king moves and rebuilds it from the table; pop restores the copy. Every
+other move is the usual four-row update. Plain tables (768 rows) never touch the
+stack, so the shipped net's behaviour is unchanged."""
 
 from __future__ import annotations
 
@@ -31,10 +40,44 @@ def _mirror(feature: int) -> int:
 
 
 @njit(cache=False)
+def _king_bucket(square: int, buckets: int) -> int:
+    """Same mapping as training/train_sparse.py king_bucket."""
+    file = square & 7
+    rank = square >> 3
+    if buckets == 1:
+        return 0
+    if buckets == 4:
+        return (1 if file >= 4 else 0) * 2 + (1 if rank <= 1 else 0)
+    if buckets == 8:
+        return (file >> 1) * 2 + (1 if rank <= 1 else 0)
+    return (file >> 1) * 4 + min(rank, 3)
+
+
+@njit(cache=False)
+def _piece_rows(w1t: np.ndarray) -> int:
+    """Number of piece-square rows: 768 for a plain table [768, stm, material],
+    buckets*768 for a bucketed one [buckets*768, stm, material, bias]."""
+    n = int(w1t.shape[0])
+    return n - 2 if (n - 2) % 768 == 0 else n - 3
+
+
+@njit(cache=False)
+def _bases(state: np.ndarray, w1t: np.ndarray) -> tuple[int, int]:
+    """Row offsets of the two views' bucket blocks (0, 0 for a plain table)."""
+    buckets = _piece_rows(w1t) // 768
+    if buckets <= 1:
+        return 0, 0
+    wk = core.king_square(state, 0)
+    bk = core.king_square(state, 1)
+    return _king_bucket(wk, buckets) * 768, _king_bucket(bk ^ 56, buckets) * 768
+
+
+@njit(cache=False)
 def refresh(state: np.ndarray, w1t: np.ndarray, b1: np.ndarray, acc: np.ndarray) -> None:
     """acc = b1 + sum of the weight columns of every occupied piece-square."""
     hidden = w1t.shape[1]
     two_views = acc.shape[0] == 2 * hidden
+    base0, base1 = _bases(state, w1t)
     for j in range(hidden):
         acc[j] = b1[j]
         if two_views:
@@ -45,11 +88,11 @@ def refresh(state: np.ndarray, w1t: np.ndarray, b1: np.ndarray, acc: np.ndarray)
         while mask:
             if mask & np.uint64(1):
                 feature = plane * 64 + square
-                row = w1t[feature]
+                row = w1t[base0 + feature]
                 for j in range(hidden):
                     acc[j] += row[j]
                 if two_views:
-                    row2 = w1t[_mirror(feature)]
+                    row2 = w1t[base1 + _mirror(feature)]
                     for j in range(hidden):
                         acc[hidden + j] += row2[j]
             mask >>= np.uint64(1)
@@ -57,25 +100,25 @@ def refresh(state: np.ndarray, w1t: np.ndarray, b1: np.ndarray, acc: np.ndarray)
 
 
 @njit(cache=False)
-def _add(acc: np.ndarray, w1t: np.ndarray, feature: int) -> None:
+def _add(acc: np.ndarray, w1t: np.ndarray, feature: int, base0: int, base1: int) -> None:
     hidden = w1t.shape[1]
-    row = w1t[feature]
+    row = w1t[base0 + feature]
     for j in range(hidden):
         acc[j] += row[j]
     if acc.shape[0] == 2 * hidden:
-        row2 = w1t[_mirror(feature)]
+        row2 = w1t[base1 + _mirror(feature)]
         for j in range(hidden):
             acc[hidden + j] += row2[j]
 
 
 @njit(cache=False)
-def _sub(acc: np.ndarray, w1t: np.ndarray, feature: int) -> None:
+def _sub(acc: np.ndarray, w1t: np.ndarray, feature: int, base0: int, base1: int) -> None:
     hidden = w1t.shape[1]
-    row = w1t[feature]
+    row = w1t[base0 + feature]
     for j in range(hidden):
         acc[j] -= row[j]
     if acc.shape[0] == 2 * hidden:
-        row2 = w1t[_mirror(feature)]
+        row2 = w1t[base1 + _mirror(feature)]
         for j in range(hidden):
             acc[hidden + j] -= row2[j]
 
@@ -89,8 +132,9 @@ def push(
     acc_stack: np.ndarray,
     w1t: np.ndarray,
 ) -> None:
-    """core.make plus the accumulator update (acc_stack is unused: pop reverses
-    the update from the undo record instead of restoring a copy)."""
+    """core.make plus the accumulator update. Plain table: four row updates that pop
+    reverses from the undo record. Bucketed table, king move: the accumulator is
+    saved on acc_stack[ply] and rebuilt from the table (bias in its last row)."""
     stm = int(state[12])
     base = 6 * stm
     frm = core.move_from(m)
@@ -105,26 +149,43 @@ def push(
         captured = 6 * (1 - stm) + core.PAWN
     elif flags & core.FLAG_CAPTURE:
         captured = core.piece_on(state, to)
+    rows = _piece_rows(w1t)
+    base0, base1 = _bases(state, w1t)
+
+    if rows > 768 and moving % 6 == core.KING:
+        depth = int(state[18])
+        for j in range(acc.shape[0]):
+            acc_stack[depth, j] = acc[j]
+        core.make(state, undo, m)
+        refresh(state, w1t, w1t[rows + 2], acc)
+        return
 
     core.make(state, undo, m)
 
-    _sub(acc, w1t, moving * 64 + frm)
+    _sub(acc, w1t, moving * 64 + frm, base0, base1)
     placed = base + promo if promo else moving
-    _add(acc, w1t, placed * 64 + to)
+    _add(acc, w1t, placed * 64 + to, base0, base1)
     if captured != core.NO_PIECE:
-        _sub(acc, w1t, captured * 64 + cap_sq)
+        _sub(acc, w1t, captured * 64 + cap_sq, base0, base1)
     if flags & core.FLAG_CASTLE:
         for idx in range(4):
             if core.CASTLE_KING_TO[idx] == to and core.CASTLE_KING_FROM[idx] == frm:
                 rook = base + core.ROOK
-                _sub(acc, w1t, rook * 64 + core.CASTLE_ROOK_FROM[idx])
-                _add(acc, w1t, rook * 64 + core.CASTLE_ROOK_TO[idx])
+                _sub(acc, w1t, rook * 64 + core.CASTLE_ROOK_FROM[idx], base0, base1)
+                _add(acc, w1t, rook * 64 + core.CASTLE_ROOK_TO[idx], base0, base1)
 
 
 @njit(cache=False)
-def pop(state: np.ndarray, undo: np.ndarray, acc: np.ndarray, w1t: np.ndarray) -> None:
+def pop(
+    state: np.ndarray,
+    undo: np.ndarray,
+    acc: np.ndarray,
+    acc_stack: np.ndarray,
+    w1t: np.ndarray,
+) -> None:
     """core.unmake plus the exact reverse of push's row updates, read from the
-    undo record (move and captured piece) before the position is restored."""
+    undo record (move and captured piece) before the position is restored; a
+    bucketed table's king move restores the copy push saved."""
     depth = int(state[18]) - 1
     m = int(undo[depth, 5])
     stored_capture = int(undo[depth, 0])
@@ -136,20 +197,25 @@ def pop(state: np.ndarray, undo: np.ndarray, acc: np.ndarray, w1t: np.ndarray) -
     promo = core.move_promo(m)
     flags = core.move_flags(m)
     moving = core.piece_on(state, frm)
-    _add(acc, w1t, moving * 64 + frm)
+    if _piece_rows(w1t) > 768 and moving % 6 == core.KING:
+        for j in range(acc.shape[0]):
+            acc[j] = acc_stack[depth, j]
+        return
+    base0, base1 = _bases(state, w1t)  # kings are back: the pre-move blocks
+    _add(acc, w1t, moving * 64 + frm, base0, base1)
     placed = base + promo if promo else moving
-    _sub(acc, w1t, placed * 64 + to)
+    _sub(acc, w1t, placed * 64 + to, base0, base1)
     if flags & core.FLAG_EP:
         cap_sq = to - 8 if stm == core.WHITE else to + 8
-        _add(acc, w1t, (6 * (1 - stm) + core.PAWN) * 64 + cap_sq)
+        _add(acc, w1t, (6 * (1 - stm) + core.PAWN) * 64 + cap_sq, base0, base1)
     elif stored_capture != core.NO_PIECE:
-        _add(acc, w1t, stored_capture * 64 + to)
+        _add(acc, w1t, stored_capture * 64 + to, base0, base1)
     if flags & core.FLAG_CASTLE:
         for idx in range(4):
             if core.CASTLE_KING_TO[idx] == to and core.CASTLE_KING_FROM[idx] == frm:
                 rook = base + core.ROOK
-                _add(acc, w1t, rook * 64 + core.CASTLE_ROOK_FROM[idx])
-                _sub(acc, w1t, rook * 64 + core.CASTLE_ROOK_TO[idx])
+                _add(acc, w1t, rook * 64 + core.CASTLE_ROOK_FROM[idx], base0, base1)
+                _sub(acc, w1t, rook * 64 + core.CASTLE_ROOK_TO[idx], base0, base1)
 
 
 @njit(cache=False)
@@ -193,8 +259,9 @@ def forward_from_accumulator(
     # was ~60% of node time).
     material_feature = np.float32(mover_material / 1000.0)
     hidden = np.empty(size, dtype=np.float32)
-    stm_row = w1t[768]
-    mat_row = w1t[769]
+    rows = _piece_rows(w1t)
+    stm_row = w1t[rows]
+    mat_row = w1t[rows + 1]
     add_stm = white_to_move or two_views
     zero = np.float32(0.0)
     for j in range(size):

@@ -25,6 +25,7 @@ B3: float = float(_B3)
 CAP: float = 200.0
 EXTENDED = False
 PERSPECTIVE = False  # two-view (mover-relative) net: the accumulator holds both views
+KING_BUCKETS = 1  # >1: piece-square rows replicated per king bucket (bias as last row)
 # Scale on the learned correction (material baseline untouched). 0.6 for the base net
 # (PROGRESS.md, candidate D); the extended net is judged at 1.0 first.
 CORRECTION_WEIGHT = 0.6
@@ -33,8 +34,10 @@ CORRECTION_WEIGHT = 0.6
 def select_file(path: str, correction_weight: float = 1.0) -> None:
     """Load a base-layout (770-input) network from an npz -- lab candidates."""
     global NAME, W1T, B1, W2, B2, W3, B3, CAP, EXTENDED, CORRECTION_WEIGHT, PERSPECTIVE
+    global KING_BUCKETS
     raw = np.load(path)
     PERSPECTIVE = bool(int(raw["perspective"])) if "perspective" in raw else False
+    KING_BUCKETS = int(raw["king_buckets"]) if "king_buckets" in raw else 1
     W1T = np.ascontiguousarray(raw["w1t"])
     B1 = np.ascontiguousarray(raw["b1"])
     W2 = np.ascontiguousarray(raw["w2"])
@@ -49,7 +52,9 @@ def select_file(path: str, correction_weight: float = 1.0) -> None:
 
 def select(name: str) -> None:
     global NAME, W1T, B1, W2, B2, W3, B3, CAP, EXTENDED, CORRECTION_WEIGHT, PERSPECTIVE
+    global KING_BUCKETS
     PERSPECTIVE = False
+    KING_BUCKETS = 1
     if name == "ext":
         if not nn_eval_ext.available():
             raise FileNotFoundError("extended network weights are not present")
@@ -69,4 +74,5 @@ def describe() -> str:
     return (
         f"{NAME} network, {int(W1T.shape[0])} inputs, cap {CAP:.0f}cp, "
         f"correction x{CORRECTION_WEIGHT}{', two views' if PERSPECTIVE else ''}"
+        f"{f', {KING_BUCKETS} king buckets' if KING_BUCKETS > 1 else ''}"
     )

@@ -144,13 +144,13 @@ def quiescence(
         m = moves[idx]
         accumulator.push(state, undo, m, acc, acc_stack, w1t)
         if core.is_attacked(state, core.king_square(state, mover), 1 - mover):
-            accumulator.pop(state, undo, acc, w1t)
+            accumulator.pop(state, undo, acc, acc_stack, w1t)
             continue  # illegal capture: left the king in check
         score = -quiescence(
             state, undo, acc, acc_stack, -beta, -alpha, ply + 1, nodes, weights,
             correction_weight, scratch_moves, scratch_keys, extended, cap, extra, abort,
         )
-        accumulator.pop(state, undo, acc, w1t)
+        accumulator.pop(state, undo, acc, acc_stack, w1t)
         if score >= beta:
             return score
         if score > alpha:
