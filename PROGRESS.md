@@ -2585,3 +2585,6 @@ king or its plausible castling destination, damped when queens are off).
   interior PVS + logarithmic LMR table (`engine_bb/negamax_nb.py`), king-bucket runtime
   (inert for the shipped net). Same net as V9.13 (`sparse256_100m_cap500`, cap 500).
   **Upload recommendation: V9.14; rollback V9.13 (683b8054).**
+- V9.14 GM-book rung (Stockfish 2k nodes, real clock, seeds 912/913): +10 =10 -4 (62.5%),
+  identical to V9.13's 62.5%. The gain shows on the platform's curated openings (pool rung
+  81.3% vs 66.7%), not on the quiet GM book -- consistent with the V9.12 lesson.
