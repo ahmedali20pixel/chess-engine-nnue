@@ -2636,3 +2636,9 @@ king or its plausible castling destination, damped when queens are off).
 - **IIR alone (`cand_iir`, V9.14 + internal iterative reduction): no gain, dropped.** Pool
   rung seeds 920/921: +12 =10 -2 (70.8%) vs V9.14's 81.3% on the same seeds (depth pack
   62.5%). Bench -4% nodes. Not worth a mirror arena; the V9.14 search stands.
+- **16-king-bucket cap-500 net on 100M (`kb16_100m_cap500`, val mae 176.0 vs 173.9 plain):
+  REJECTED on the pool rung.** On the V9.14 tree (bucket runtime): mirror arena vs the
+  shipped net +7 =12 -5 (54.2%/24); GM rung +10 =13 -1 (68.8%) vs 62.5%; POOL rung +10 =10 -4
+  (62.5%) vs the shipped net's 81.3% on the same seeds (77.1% over 48). Same node rate. The
+  buckets buy nothing on the platform's openings; the runtime stays (inert) for a later
+  attempt with more data. Own-game retrain (`sparse256_100m_own914`) now training.
