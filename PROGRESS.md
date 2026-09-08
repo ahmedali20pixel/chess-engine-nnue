@@ -2642,3 +2642,10 @@ king or its plausible castling destination, damped when queens are off).
   (62.5%) vs the shipped net's 81.3% on the same seeds (77.1% over 48). Same node rate. The
   buckets buy nothing on the platform's openings; the runtime stays (inert) for a later
   attempt with more data. Own-game retrain (`sparse256_100m_own914`) now training.
+- **V9.14 pool rung reference extended to 96 games (seeds 920-927): +51 =34 -11 (70.8%).** Per
+  24-game seed pair: 81.3, 72.9, 79.2, 50.0 -- a 30-point spread between seed pairs. The
+  rung's 24-game readings are +/-10-15 points, so today's 24-game rejections (cap-800 70.8,
+  IIR 70.8, kb16 62.5 against 81.3) and the depth pack's 48-game 62.5 vs 77.1 are 1-1.5
+  sigma calls, not proofs. Rule from here: candidates compare on the SAME seeds, 48 games
+  minimum, and the upload decision on 96. V9.13 is now playing seeds 922-927 (72 games) to
+  give a 96 vs 96 comparison with V9.14 behind the upload recommendation.
