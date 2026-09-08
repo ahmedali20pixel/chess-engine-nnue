@@ -12,6 +12,8 @@ simplest scheme and, at 2^20 entries, loses little at our node counts."""
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 from numba import njit
 
@@ -34,6 +36,19 @@ NULL_MOVE_REDUCTION = 2
 NULL_MOVE_DEEP_DEPTH = 6
 LMR_MIN_DEPTH = 3
 LMR_FULL_DEPTH_MOVES = 3
+
+
+def _lmr_table() -> np.ndarray:
+    """Reduction by (depth, move index): 1 near the leaves and for the first late moves,
+    growing with the logs of both -- the usual shape (Stockfish-like slope 1/2.25)."""
+    table = np.ones((64, 64), dtype=np.int64)
+    for d in range(1, 64):
+        for m in range(1, 64):
+            table[d, m] = max(1, int(0.75 + math.log(d) * math.log(m) / 2.25))
+    return table
+
+
+LMR_TABLE = _lmr_table()
 # Futility pruning at the last two plies: a quiet move that does not give check is not
 # searched when the static eval plus a margin cannot reach alpha. Standard; gated.
 FUTILITY_MARGIN_1 = 200
@@ -283,12 +298,29 @@ def negamax(
             and quiet
         )
         if reduce:
+            r = LMR_TABLE[min(depth, 63), min(legal_index, 63)]
+            if r > depth - 1:
+                r = depth - 1
             score = -negamax(
-                state, undo, acc, acc_stack, depth - 2, -alpha - 1, -alpha, ply + 1, nodes,
+                state, undo, acc, acc_stack, depth - 1 - r, -alpha - 1, -alpha, ply + 1,
+                nodes, abort, tt, killers, history, weights, correction_weight, extended,
+                cap, extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
+            )
+            if score != -ABORTED and score != ABORTED and score > alpha:
+                score = -negamax(
+                    state, undo, acc, acc_stack, depth - 1, -beta, -alpha, ply + 1, nodes,
+                    abort, tt, killers, history, weights, correction_weight, extended,
+                    cap, extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
+                )
+        elif legal_index > 0 and beta - alpha > 1:
+            # Principal variation search: every later move is expected to fail low, so
+            # try it on a null window first and re-search only when it beats alpha.
+            score = -negamax(
+                state, undo, acc, acc_stack, depth - 1, -alpha - 1, -alpha, ply + 1, nodes,
                 abort, tt, killers, history, weights, correction_weight, extended, cap,
                 extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
             )
-            if score != -ABORTED and score != ABORTED and score > alpha:
+            if score != -ABORTED and score != ABORTED and alpha < score < beta:
                 score = -negamax(
                     state, undo, acc, acc_stack, depth - 1, -beta, -alpha, ply + 1, nodes,
                     abort, tt, killers, history, weights, correction_weight, extended,

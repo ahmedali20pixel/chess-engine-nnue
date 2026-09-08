@@ -2559,3 +2559,11 @@ king or its plausible castling destination, damped when queens are off).
   on the pool book, 48 games: **+8 =32 -8 (50.0%)**, no failures. The depth gain buys
   nothing against itself at this clock; pool rung (vs Stockfish 2k nodes) next, since
   extra depth may pay against stronger opposition rather than in the mirror match.
+- **PVS + log-LMR pool rung: +16 =7 -1 (81.3%)** on seeds 920/921 (real clock, Stockfish
+  2k nodes, pool book) vs V9.13's +10 =12 -2 (66.7%) on the same seeds: five draws became
+  wins and one loss vanished. Neutral in the mirror, clearly better against the stronger
+  opponent -- the depth pays where it matters. **Promoted to the V9.14 release path**:
+  folded into the live tree (only `engine_bb/negamax_nb.py` changed vs V9.13 plus the
+  king-bucket runtime, which is inert for the shipped net), suite -> `suite_v914.out`,
+  real-clock release arena vs `v913_baseline` (4 x 6, pool book) -> `arenaR914_*`,
+  `watch_v914.sh` freezes on >50% with a clean suite; GM rung queued after the arena.
