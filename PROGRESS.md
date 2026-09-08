@@ -2785,3 +2785,9 @@ king or its plausible castling destination, damped when queens are off).
   games), suite OK (80 tests, bb engine), sandbox init 8.3 s, worst reply/clock 0.51, wins
   both colours vs greedy from the extracted zip. **Upload recommendation: V9.16; rollback
   V9.15 (2f8f2e75).**
+- **Endgame-weighted net (`sparse256_100m_endg`, 168k <=14-piece positions at d16 x5, val mae
+  174.0): no sign of the hoped gain.** Replaying the 31 live error positions of rounds 57-70
+  at platform budget: the new net avoids 14/31 with a mean loss of 156 cp on them; V9.15
+  avoids 14/31 with 132 cp. Its chain (arena vs V9.15, rungs) runs to completion for the
+  record, but the evaluation ceiling of the 770-input net (val mae 174-176 on every data
+  recipe tried: own games, endgames, cap 800, buckets) is the limit, not the data.
