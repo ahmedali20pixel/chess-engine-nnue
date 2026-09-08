@@ -2728,3 +2728,7 @@ king or its plausible castling destination, damped when queens are off).
   2577, LehmanBro 2551, ms 2531, AI Fellows 2515. The top teams' last 14 games are mostly
   draws against each other (AlphaFish 4W 9D 1L, Capablanca 3W 8D 3L): the top is reached
   by not losing. Our gap is the 21 losses; the recent 13 games are 4W 7D 2L.
+- **Adaptive repetition guard (`cand_adaptive`): no gain, dropped.** vs Stockfish 1k on the
+  guard-40 seeds: +14 =8 -2 (75.0%) against V9.14's 77.1% and the flat guard's 89.6% -- the
+  80 cp own-search swing trigger rarely fires in time. Its 2k rung was cancelled unfinished.
+  The repetition guard stays at +100.
