@@ -2773,3 +2773,9 @@ king or its plausible castling destination, damped when queens are off).
   REJECTED** (also 40% slower per depth). **Time reallocation +18 =22 -8 (60.4%): REJECTED**
   (matches the Sep 6 verdict on the same idea). Both search levers fail because the recent
   errors are evaluation-bound; the book (opening gap) and the endgame retrain remain.
+- **Opening book built**: 1,232 entries over all 308 curated start positions (our own engine,
+  20 s per think under heavy load: depth median 14, range 11-19, against 11-13 live) ->
+  `weights/opening_book.json`, 1,192 distinct positions, 88 KB, every entry legal
+  (`tests/test_book.py`). The round-70 start now answers from the book in 0.6 ms with the
+  same move Stockfish prefers. V9.16 gate launched: suite (bb) + 24 halved-clock games vs
+  `v915_baseline` from the pool book (the book fires in every game) + `watch_v916.sh`.
