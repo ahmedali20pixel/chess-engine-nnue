@@ -18,3 +18,6 @@ gate:
 	uv run ruff check .
 	uv run mypy
 	uv run python -m harness.arena --opponent baselines/random --games 2 --base-ms 5000
+
+suite:  ## full behavioural suite against the bitboard engine (the default engine is python-chess)
+	AICHESS_ENGINE=bb PYTHONPATH=. uv run python -m unittest discover -s tests -p "test_*.py"

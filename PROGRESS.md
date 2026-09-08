@@ -2603,3 +2603,8 @@ king or its plausible castling destination, damped when queens are off).
   platform budget, two of them avoided at the full local budget). Re-baselined
   accordingly. The frozen zip is unaffected (tests are not shipped). Rule recorded:
   always `AICHESS_ENGINE=bb` for the suite; a corpus replay at 40-50k nps is the tell.
+- **cap-800 two-view net on 100M (`sparse256_100m_cap800`, val mae 161.7): REJECTED.** On the
+  V9.14 search: mirror arena vs the shipped cap-500 net +3 =18 -3 (50.0%/24); GM rung
+  +10 =11 -3 (64.6%) vs 62.5%; POOL rung +12 =10 -2 (70.8%) vs the shipped net's 81.3% on the
+  same seeds. A lower validation error again fails to translate: the wider band adds
+  nothing the search can use at platform depth. Cap 500 stays.
