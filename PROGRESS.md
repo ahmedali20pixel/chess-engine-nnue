@@ -2732,3 +2732,13 @@ king or its plausible castling destination, damped when queens are off).
   guard-40 seeds: +14 =8 -2 (75.0%) against V9.14's 77.1% and the flat guard's 89.6% -- the
   80 cp own-search swing trigger rarely fires in time. Its 2k rung was cancelled unfinished.
   The repetition guard stays at +100.
+- **V9.15 FROZEN (Sep 8 2026 night)**: `submission_v915.zip` md5 2f8f2e7566c97fcd0f066e26a04fa6e8,
+  `v915_baseline/`. V9.14 + the tablebase repetition fix (round 69). Gate: suite OK on the
+  bitboard engine (76 tests), no-regression arena vs V9.14 +6 =15 -3 (56%, 24 halved-clock
+  games, first 12 real-clock games under heavy load were 45%), sandbox init 7.2 s, worst
+  reply/clock 0.51. **Upload recommendation: V9.15; rollback V9.14 (aab94f74).**
+- **Where our errors are (per-phase oracle accuracy, SF d12, top six teams vs our R57-69):**
+  opening (<=20 plies) 13.0 cp / 0.8% blunders vs their 5.7-10.2 / 0%; **middlegame (21-60)
+  19.3 / 4.2% vs 5.8-13.5 / 0-2.1%**; endgame (>60) 10.8 / 2.2% vs 5.8-18.9 / 0-3.3%. The
+  endgame is at par; the opening gap is what the book addresses; the middlegame is where
+  we blunder two to four times as often as the leaders.
