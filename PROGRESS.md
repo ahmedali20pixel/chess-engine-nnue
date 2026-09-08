@@ -2767,3 +2767,9 @@ king or its plausible castling destination, damped when queens are off).
   position from the 2,346 crawled top-team games, our live games and rung games, SF d16, 6
   workers) -> `data/endgame_d16.jsonl`; queued `launch_100m_endg.sh` (cap-500 100M recipe +
   own914 + endgame set x5, 8 threads) with the chain on `ref_latest` = V9.15.
+- **Same-load rung results (seeds 920-923, 48 games each, machine load 25-37):** V9.15
+  reference +22 =21 -5 (67.7%; the light-load V9.14 figure was 77.1%, so load costs ~10
+  points and only same-load comparisons count). **Quiescence checks +17 =18 -13 (54.1%):
+  REJECTED** (also 40% slower per depth). **Time reallocation +18 =22 -8 (60.4%): REJECTED**
+  (matches the Sep 6 verdict on the same idea). Both search levers fail because the recent
+  errors are evaluation-bound; the book (opening gap) and the endgame retrain remain.
