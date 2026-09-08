@@ -2757,3 +2757,13 @@ king or its plausible castling destination, damped when queens are off).
   the same seeds runs alongside** (`pool_rung_v915ref_*`): Stockfish at fixed nodes is
   immune to machine load, our engines are not, so only a same-load comparison is fair.
 - Book build restarted with 8 workers, the 39 start positions dealt to us live first.
+- **Error classification (23 errors >= 100 cp in rounds 57-69, our search re-run to depth 16
+  on each):** the deeper search converges on the oracle's move in only 6 of 23; in the rest
+  it wanders between near-equal candidates or repeats the error -- evaluation-bound in
+  practice. Twelve of the 23 are in endings of 7-13 pieces (six of them in round 68's
+  R+N vs Q defence), seven in the middlegame, one in the opening. Consequence: search
+  levers (time, quiescence checks) can fix about a third; the rest need the net to judge
+  endings and imbalances better. Launched: `label_endgames_d16.py` (every <= 14-piece
+  position from the 2,346 crawled top-team games, our live games and rung games, SF d16, 6
+  workers) -> `data/endgame_d16.jsonl`; queued `launch_100m_endg.sh` (cap-500 100M recipe +
+  own914 + endgame set x5, 8 threads) with the chain on `ref_latest` = V9.15.
