@@ -2588,3 +2588,6 @@ king or its plausible castling destination, damped when queens are off).
 - V9.14 GM-book rung (Stockfish 2k nodes, real clock, seeds 912/913): +10 =10 -4 (62.5%),
   identical to V9.13's 62.5%. The gain shows on the platform's curated openings (pool rung
   81.3% vs 66.7%), not on the quiet GM book -- consistent with the V9.12 lesson.
+- **History-heuristic ordering on the V9.14 search (`cand_hist`, HISTORY default on): NEUTRAL,
+  REJECTED.** 48 games paired halved clock on the pool book: +7 =34 -7 (50.0%), no failures.
+  Same verdict as on V9.9 (51.0%). Stays off.
