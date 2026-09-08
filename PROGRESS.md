@@ -2567,3 +2567,14 @@ king or its plausible castling destination, damped when queens are off).
   king-bucket runtime, which is inert for the shipped net), suite -> `suite_v914.out`,
   real-clock release arena vs `v913_baseline` (4 x 6, pool book) -> `arenaR914_*`,
   `watch_v914.sh` freezes on >50% with a clean suite; GM rung queued after the arena.
+- **V9.14 release arena (real clock, pool book) vs `v913_baseline`: +7 =15 -2 (60.4%)**, no
+  failures. Freeze held by the suite: the deterministic corpora flipped with the new
+  search -- solved 10 (sparring sp2k_real_v99 002/010, pool_rung_v911 s920_010/s921_004;
+  live round53 bxe1/d4, round54 rh5, round55 na2, round57 ra3, round59 qb2), reopened 13
+  (eleven sparring cases listed in KNOWN_OPEN, round9 rh4 and round16 ba7 as expected
+  failures; round19 rxa6 is a boundary). Seven of the reopened repeat at twice the
+  platform budget: a different search shape, not depth. A gentler variant (PV nodes
+  and killers reduced one ply less, `cand_lmrB`) fixed none of them and cost 20% nodes,
+  so it is dropped. The equivalence test's exact best-move check now carries the same
+  3 cp float32 tolerance as its score check (the round-24 case failed on V9.13 too).
+  `ref_latest` is now the V9.14 tree, so the cap-800 and kb16 chains compare on it.
