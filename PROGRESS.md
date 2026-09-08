@@ -2690,3 +2690,10 @@ king or its plausible castling destination, damped when queens are off).
   vs V9.14's +14 =9 -1 (77.1%)** -- four draws became wins, no new losses. The cost against
   a stronger opponent is being measured on the 48-game 2k pool rung (seeds 920-923, V9.14
   reference 77.1%). If it holds, V9.15 = V9.14 + guard 40.
+- **guard 40 (play on from +40) REJECTED on the 2k pool rung**: 48 games on seeds 920-923
+  +23 =19 -6 (67.7%) vs V9.14's +30 =14 -4 (77.1%) -- more losses AND more draws against the
+  stronger opponent, while against Stockfish 1k it had turned four draws into wins (89.6% vs
+  77.1%). Asymmetric: playing on pays against weaker opponents and costs against stronger
+  ones, and the platform pairs by rating. Kept at +100. An opponent-strength-aware guard
+  (play on only when the game's eval trajectory shows the opponent erring) is the natural
+  follow-up but is untested.
