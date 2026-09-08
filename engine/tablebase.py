@@ -29,6 +29,19 @@ try:
 except Exception:
     _tablebase = None
 
+# Positions that have occurred in this game (either side to move). DTZ is the distance
+# to the next zeroing move, and in a pawnless win the fastest zeroing move is often a
+# piece sacrifice the "safe" rule below rightly refuses -- after which the remaining
+# moves all carry the same DTZ and nothing measures progress. Round 69 (Sep 8 2026):
+# K+Q+B vs K, Qc5+/Qd6 repeated from move 80 until the threefold. The process lives
+# for one game, so a module-level set is the game history.
+_seen_keys: set[object] = set()
+
+
+def remember(board: chess.Board) -> None:
+    """Record that this position has occurred in the game."""
+    _seen_keys.add(board._transposition_key())
+
 
 def probe_move(board: chess.Board) -> chess.Move | None:
     """The provably correct move from the tablebase, or None if this position isn't
@@ -47,20 +60,24 @@ def probe_move(board: chess.Board) -> chess.Move | None:
     In pawnless endings there is no zeroing move to prefer and DTZ is informative, so
     behaviour there is unchanged. Among WDL-equal, non-zeroing moves, a move that
     leaves the opponent a capture is ranked below one that does not (see the comment in
-    the loop): DTZ alone rewards sacrifices.
+    the loop): DTZ alone rewards sacrifices. A move that repeats a position already
+    seen in this game ranks below any move of the same WDL that does not, and when
+    every winning move repeats, None is returned so the search (which finds mates in
+    these endings) takes over rather than shuffle into a threefold.
     """
     if _tablebase is None or chess.popcount(board.occupied) > _MAX_PIECES:
         return None
 
     try:
         best_move: chess.Move | None = None
-        best_key: tuple[int, int, int, int] | None = None
+        best_key: tuple[int, int, int, int, int] | None = None
         for move in board.legal_moves:
             zeroing = int(board.is_zeroing(move))
             board.push(move)
             try:
                 if board.is_checkmate():
                     return move
+                fresh = int(board._transposition_key() not in _seen_keys)
                 wdl_for_us = -_tablebase.probe_wdl(board)
                 dtz_for_us = -_tablebase.probe_dtz(board)
                 # A move that lets the opponent capture makes DTZ look tiny, because
@@ -80,9 +97,11 @@ def probe_move(board: chess.Board) -> chess.Move | None:
                 return None
             finally:
                 board.pop()
-            key = (wdl_for_us, zeroing, safe, -dtz_for_us)
+            key = (wdl_for_us, fresh, zeroing, safe, -dtz_for_us)
             if best_key is None or key > best_key:
                 best_key, best_move = key, move
+        if best_key is not None and best_key[0] > 0 and best_key[1] == 0:
+            return None  # every winning move repeats a position: let the search mate
         return best_move
     except Exception:
         # Never let a tablebase quirk crash the agent -- worst case, fall back to search.

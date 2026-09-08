@@ -92,3 +92,44 @@ def _dtz_after(tablebase: "chess.syzygy.Tablebase", board: chess.Board, move: ch
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PawnlessWinNoRepetition(unittest.TestCase):
+    """Round 69 (Sep 8 2026): K+Q+B vs K, a tablebase win, was drawn by threefold
+    repetition -- DTZ measured nothing once the sacrificial lines were excluded and the
+    probe alternated Qc5+/Qd6. With the game history recorded, the probe must mate
+    against the most stubborn defence without repeating a position."""
+
+    def test_round69_kqb_vs_k_mates(self) -> None:
+        from engine import tablebase as tb
+
+        if tb._tablebase is None:
+            self.skipTest("tablebases not present")
+        board = chess.Board("8/8/8/2K5/2b5/6k1/8/7q b - - 5 78")  # after 78.Kc5 live
+
+        def stubborn(b: chess.Board) -> chess.Move:
+            best, best_dtz = None, -2
+            for mv in b.legal_moves:
+                b.push(mv)
+                dtz = -1 if b.is_checkmate() else abs(tb._tablebase.probe_dtz(b))
+                b.pop()
+                if dtz > best_dtz:
+                    best, best_dtz = mv, dtz
+            assert best is not None
+            return best
+
+        tb._seen_keys.clear()
+        tb.remember(board)
+        seen: dict[object, int] = {}
+        for ply in range(60):
+            move = tb.probe_move(board) if board.turn == chess.BLACK else stubborn(board)
+            self.assertIsNotNone(move, f"probe gave up at ply {ply}: {board.fen()}")
+            assert move is not None
+            board.push(move)
+            tb.remember(board)
+            key = board._transposition_key()
+            seen[key] = seen.get(key, 0) + 1
+            self.assertLess(seen[key], 3, f"threefold at ply {ply}: {board.fen()}")
+            if board.is_checkmate():
+                return
+        self.fail("no mate within 60 plies")

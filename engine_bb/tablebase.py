@@ -9,10 +9,20 @@ from __future__ import annotations
 import chess
 
 from bitboard import core
-from bitboard.position import Position
+from bitboard.position import Position, move_uci
 from engine.tablebase import probe_move as _probe_python_chess
+from engine.tablebase import remember as _remember_python_chess
 
 MAX_PIECES = 5
+
+
+def remember(position: Position, move: int = 0) -> None:
+    """Record the position (after `move`, if given) in the game history the tablebase
+    consults to avoid repetitions. Called at every root and for every move played."""
+    board = chess.Board(position.fen())
+    if move:
+        board.push_uci(move_uci(move))
+    _remember_python_chess(board)
 
 
 def probe_move(position: Position) -> int:

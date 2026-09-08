@@ -2704,3 +2704,27 @@ king or its plausible castling destination, damped when queens are off).
 - **Heat pause #2 (Sep 8 late)**: every arena, Stockfish and chain process killed; the
   adaptive-guard tests (`cand_adaptive`: guard 100 -> 40 only after the opponent hands us an
   80 cp swing) had 1 of 48 games played and restart from scratch on resume.
+
+### Rounds 66-69 (Sep 8 2026, V9.14 live): D, L, L, D -- and a thrown win
+
+- **R69 DawilliuCodes (Black): K+Q+B vs K DRAWN by threefold.** The tablebase path took over
+  at move 65 (K+B+P vs K), promoted, and then alternated Qc5+/Qd6 from move 80 until the
+  repetition. Cause: DTZ is the distance to the next zeroing move; in a pawnless win the
+  fastest zeroing move is a bishop sacrifice that the "safe" rule rightly refuses, after
+  which every remaining winning move carries the same DTZ and nothing measures progress.
+  **Fixed**: the game history is recorded (`engine.tablebase.remember`, called by the search
+  at every root and for every move played) and a move that repeats a seen position ranks
+  below any WDL-equal move that does not; if every winning move repeats, the search takes
+  over. From the live cycle position the agent now mates in 9 plies against the most
+  stubborn defence (`tests/test_tablebase_progress.py::PawnlessWinNoRepetition`).
+- R66 Solo Man (White): threefold at move 50, oracle never better than +140 (before
+  32.N4f5), 40.Ra1 -138 cp returned by 40...Rb7. Level game, fair draw.
+- R67 The Archer (Black): lost a pawn-down rook ending (-105 before 27...h5, -232 after;
+  28...Re5 -115; 48...Bb7 -194). Technique a pawn down against a grinder.
+- R68 fuzz (White): +184 before 18.e4; 30.Nb5 -152; then R+N vs Q defence for 40 moves with
+  the opponent on 2 s (moving instantly) and 77.Rd4 -307 lost it. Two endgame technique losses.
+- **Leaderboard (live, Sep 8 evening)**: we are #95 of 395 at 1831 (26-11-21 over 58 games,
+  16 places down). Top: AlphaFish 2648 (34-16-5), PSL God 2592, Capablanca 2583, Sobriety
+  2577, LehmanBro 2551, ms 2531, AI Fellows 2515. The top teams' last 14 games are mostly
+  draws against each other (AlphaFish 4W 9D 1L, Capablanca 3W 8D 3L): the top is reached
+  by not losing. Our gap is the 21 losses; the recent 13 games are 4W 7D 2L.

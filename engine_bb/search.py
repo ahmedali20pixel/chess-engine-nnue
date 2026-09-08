@@ -38,7 +38,7 @@ from engine_bb.ordering_nb import (
 )
 from engine_bb.qsearch_nb import quiescence as compiled_quiescence
 from engine_bb.see import see
-from engine_bb.tablebase import probe_move
+from engine_bb.tablebase import probe_move, remember
 from engine_bb.tt import EXACT, LOWER, UPPER, TranspositionTable
 
 CHECK_EVERY = 0xFF
@@ -158,13 +158,16 @@ class Searcher:
 
     def choose_move(self, fen: str, time_left_ms: int) -> str:
         position = Position(fen)
+        remember(position)  # game history for the tablebase's repetition avoidance
         moves = position.legal_moves()
         if len(moves) == 1:
+            remember(position, moves[0])
             return move_uci(moves[0])
 
         tablebase_move = probe_move(position)
         if tablebase_move != NO_MOVE:
             print(f"tablebase move={move_uci(tablebase_move)}", flush=True)
+            remember(position, tablebase_move)
             return move_uci(tablebase_move)
 
         position_key = position.transposition_key()
@@ -175,6 +178,7 @@ class Searcher:
         best_move = _order_by_material(position, moves)[0]
         budget_s = budget_seconds(time_left_ms, position.state, len(moves), position.is_check())
         if budget_s <= 0:
+            remember(position, best_move)
             return move_uci(best_move)
 
         deadline = time.monotonic() + budget_s
@@ -212,6 +216,7 @@ class Searcher:
             f"nps={nodes[0] / elapsed:,.0f} move={move_uci(best_move)}",
             flush=True,
         )
+        remember(position, best_move)
         return move_uci(best_move)
 
     def _set_abort(self) -> None:
