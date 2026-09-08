@@ -312,9 +312,11 @@ def negamax(
                     abort, tt, killers, history, weights, correction_weight, extended,
                     cap, extra, qmoves, qkeys, moves_stack, use_lmr, use_history, use_futility,
                 )
-        elif legal_index > 0 and beta - alpha > 1:
+        elif use_lmr and legal_index > 0 and beta - alpha > 1:
             # Principal variation search: every later move is expected to fail low, so
             # try it on a null window first and re-search only when it beats alpha.
+            # Shares the LMR flag: both are the selective features the equivalence
+            # test switches off (null-window bounds in the table shift a root score).
             score = -negamax(
                 state, undo, acc, acc_stack, depth - 1, -alpha - 1, -alpha, ply + 1, nodes,
                 abort, tt, killers, history, weights, correction_weight, extended, cap,
