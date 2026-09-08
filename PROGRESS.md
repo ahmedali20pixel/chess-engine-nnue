@@ -2528,3 +2528,26 @@ king or its plausible castling destination, damped when queens are off).
 - Reverted: `engine/eval.py` restored byte-identical to `champion_v3tt/engine/eval.py`;
   `engine/king_shelter.py` deleted. Verified via `diff` and `make gate`. Champion
   remains V3 + TT mate-score fix, unchanged throughout.
+
+### Sep 8: resume after the heat pause, king-bucket runtime on the current tree
+
+- All compute was killed on Sep 8 (machine overheating). Resumed at reduced parallelism:
+  the 512/100M arena extension (3 shards, from scratch) and the cap-800/100M training
+  (4 threads, from scratch). A 16-king-bucket cap-500 net on the 100M set is queued
+  behind the cap-800 run (`launch_kb16_100m.sh`): the 25M kb16 attempt was starved of
+  data (16 x 768 rows) and used the cap-200 band; 100M + cap 500 is the fair retest.
+- King-bucket runtime ported onto the V9.13 tree (reverse-update float32 accumulator):
+  `_bases` picks each view's block from its own king (view 0 White's king, view 1
+  Black's king mirrored, matching `king_bucket` in the trainer); a king move saves the
+  accumulator on `acc_stack[ply]` and rebuilds from the table (bias row), pop restores
+  the copy; other moves keep the four-row reverse update. Verified: drift 5e-7 (shipped
+  net, 17.9k pushes) and 3e-7 (kb16 25M net, 8.9k pushes incl. king moves); depth-7
+  bench identical nodes to V9.13 (3,875,922) at the same speed (780-800k nps, noise).
+  `pop` now takes `acc_stack` (all call sites). Committed; plain-net behaviour unchanged.
+- Known pre-existing: `tests.test_engine_bb_equivalence` node-count parity case fails on
+  the V9.13 tree too (python-chess 629,618 vs bitboard 641,138 to depth 4) -- the two
+  searches diverged with lazy legality (V9.11); the drift/eval tests pass. Not a gate.
+- **512-wide net on 100M (cap 500): REJECTED.** Paired halved-clock arena vs V9.13, 48
+  games: **+7 =28 -13 (43.7%)**, no failures. The Stockfish rungs had favoured it (GM
+  68.8%, pool 64.6%) but the head-to-head is the primary gate and it is also ~30%
+  slower per node. `cand_v914n` stays unused; V9.13 remains the upload.
