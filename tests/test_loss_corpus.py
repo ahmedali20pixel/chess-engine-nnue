@@ -244,8 +244,9 @@ class LiveLossCorpus(unittest.TestCase):
     def test_round53_bxe1(self) -> None:
         self._check("round53_bxe1")
 
-    @unittest.expectedFailure
+    @boundary
     def test_round53_d4(self) -> None:
+        """Boundary on V9.14: repeated in the quiet suite run, avoided under load (Sep 8)."""
         self._check("round53_d4")
 
     def test_round53_qc6(self) -> None:
