@@ -53,8 +53,7 @@ KNOWN_OPEN: set[str] = {
     "gauntlet92_pgn_2400_000",
     "gauntlet92_pgn_2400_006",
     # V9.3's own losses (seven mined, four repeated at platform budget; 2100_007 solved
-    # by the two-view net)
-    "gauntlet93_pgn_2100_000",
+    # by the two-view net, 2100_000 by V9.14's search)
     # V9.5's single loss at 2400 (repeated at platform budget)
     "gauntlet95_pgn_2400_011",
     # V9.8's losses on the honest ladder (full-strength Stockfish limited to 5k nodes
@@ -70,32 +69,29 @@ KNOWN_OPEN: set[str] = {
     # V9.9's real-clock losses to SF@2k (all as White, 144-258-ply games played on a
     # drained clock): five mined, four repeated at platform budget. Two of them are
     # taken with 20 s left (002 at ply 166, 010 at ply 80): clock targets first.
+    "sp2k_real_v99_pgn_002",
+    "sp2k_real_v99_pgn_010",
     # V9.11's losses to SF@2k at the real clock from the platform's crawled curated
     # openings (the "pool rung", 39.6% against 64.5% from the GM book). Nine mined,
     # three repeated at platform budget, all three in the opening with a nearly full
     # clock: 9.Qe2 instead of the developing 9.Nh3 (s920_010, ply 5), 11...Nxh1??
     # grabbing the exchange into a lost knight (s921_011, ply 8), 15...Qa6?? into a
     # lost queen trade (s920_001). Opening judgement in sharp positions, not clock.
-    "pool_rung_v911_s921_pgn_011",
+    # s921_011 solved by V9.14's search.
+    "pool_rung_v911_s920_pgn_010",
     # Re-baselined on Sep 7 2026 with the harness searching the SHIPPED net (V9.13,
     # cap 500, 100M): twelve cases open under the base net are solved (unlisted
     # above) and these three, avoided by the base net, are repeated by V9.13.
+    "pool_rung_v911_s921_pgn_004",
     "sp5k_v98_pgn_000",
-    # Re-baselined on Sep 8 2026 for V9.14 (interior PVS + logarithmic LMR): the
-    # reshaped search solves four cases (sp2k_real_v99 002/010, pool_rung_v911
-    # s920_010/s921_004, unlisted) and repeats these eleven, seven of them at twice
-    # the platform budget too -- a different search shape, not a depth boundary.
-    # Gentler reductions (PV nodes and killers one ply less) fixed none of them.
-    "gauntlet_pgn_2100_009",
-    "gauntlet_pgn_2400_002",
-    "gauntlet92_pgn_2100_003",
+    # Re-baselined on Sep 8 2026 for V9.14 (interior PVS + logarithmic LMR table; same
+    # net). The reshaped search solves gauntlet93_pgn_2100_000 and
+    # pool_rung_v911_s921_pgn_011 (unlisted above) and repeats these four, three of
+    # three at platform budget. 2400_004 and v98_005 avoid the move at the full local
+    # budget (one depth away); 5k_003 and s920_001 repeat at either budget.
     "gauntlet92_pgn_2400_004",
-    "gauntlet93_pgn_2400_002",
-    "gauntlet93_pgn_2400_010",
-    "sp5k_v98_pgn_001",
-    "sp5k_v98_pgn_004",
-    "sp2k_real_v98_pgn_009",
-    "sp2k_real_v99_pgn_008",
+    "sp5k_v98_pgn_003",
+    "sp2k_real_v98_pgn_005",
     "pool_rung_v911_s920_pgn_001",
 }
 

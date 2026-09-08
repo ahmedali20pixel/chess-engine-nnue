@@ -2591,3 +2591,15 @@ king or its plausible castling destination, damped when queens are off).
 - **History-heuristic ordering on the V9.14 search (`cand_hist`, HISTORY default on): NEUTRAL,
   REJECTED.** 48 games paired halved clock on the pool book: +7 =34 -7 (50.0%), no failures.
   Same verdict as on V9.9 (51.0%). Stays off.
+- **CORRECTION (Sep 8 2026): the corpus re-baseline above was measured on the wrong engine.**
+  The suite runs the python-chess engine (~42k nps, depth 4-5) unless `AICHESS_ENGINE=bb`
+  is set; this session's suite runs and case replays omitted it, so the "10 solved / 13
+  reopened" verdict, the `cand_lmrB` conclusion and the "seven repeat at twice the budget"
+  claim described the python-chess engine, not V9.14. That re-baseline is reverted.
+  **True verdict on the bitboard engine** (`suite_v914_bb.out`, V9.13 baselines): live loss
+  corpus fully clean, round59 qb2 newly solved; sparring: gauntlet93_pgn_2100_000 and
+  pool_rung_v911_s921_pgn_011 solved, four reopened (gauntlet92_pgn_2400_004,
+  sp5k_v98_pgn_003, sp2k_real_v98_pgn_005, pool_rung_v911_s920_pgn_001; all 3/3 at
+  platform budget, two of them avoided at the full local budget). Re-baselined
+  accordingly. The frozen zip is unaffected (tests are not shipped). Rule recorded:
+  always `AICHESS_ENGINE=bb` for the suite; a corpus replay at 40-50k nps is the tell.
