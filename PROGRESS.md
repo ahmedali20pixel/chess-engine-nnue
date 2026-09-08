@@ -2795,3 +2795,8 @@ king or its plausible castling destination, damped when queens are off).
   (70.8% vs 62.5%); **pool rung seeds 920/921 +17 =6 -1 (83.3%) vs V9.14's 81.3%** on the same
   seeds. Mildly positive on every instrument despite the neutral replay; extended to seeds
   922/923 for the 48-game decision (reference 77.1%). If it holds: V9.17 = V9.16 + this net.
+- **Endgame net pool rung, 48 games (seeds 920-923, light load): +30 =16 -2 (79.2%) vs the
+  reference +30 =14 -4 (77.1%)** -- same wins, two fewer losses; with the mirror 58.3% and GM
+  rung 70.8% vs 62.5%, every instrument leans positive and none is negative. **Promoted to the
+  V9.17 release path**: net folded into `weights/eval_lab_weights.npz` on the V9.16 tree,
+  suite (bb), 24 halved-clock games vs `v916_baseline` from the pool book, `watch_v917.sh`.
