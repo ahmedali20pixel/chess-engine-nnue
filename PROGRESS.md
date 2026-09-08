@@ -2669,3 +2669,24 @@ king or its plausible castling destination, damped when queens are off).
 - R64 TriggerFish (Black): drawn by threefold; +106 before 20...Bxb4 (-> +45), then level.
 - Init 28-33 s; 400-690k nps; first moves 3.6-4.6 s. No clock issue. Games played by
   V9.13 (cap-500 banner); V9.14 frozen the same day.
+
+### Competitor study (Sep 8 2026, crawl of the top 80 teams, 2,346 games)
+
+- **How the top teams win**: almost only by checkmate (the platform has no resignation),
+  after long grinds -- average 128-153 plies, wins at 110-140 plies, draws even longer.
+  Their eval trajectories (Capablanca vs #5/#10/#11) go +50 at ply 12, +80 at 48, +300
+  at 72, +500 at 96, mate at 140-180: small edges kept and compounded, no swings back.
+  Draw rates 6-23% (Anchoa 6%, AlphaFish 10%, Capablanca 16%). Time: 2.3-4.2 s on the
+  first ten moves, 1.8-2.8 s in the middlegame, 0.7-1.0 s late; 6-42 s left at the end.
+  No opening books (first moves take full thinking time).
+- **Accuracy (Stockfish d12, mean cp loss per move / blunders >= 100 cp per 100 moves)**:
+  Patzer 1.3 6.3/0.4, Anchoa 7.7/0.3, AlphaFish 8.9/0.8, SoberElwood 9.4/0.9, checkers
+  9.6/0.9, test_bot 9.8/1.2, **Oxchess V9.13 (R57-65) 9.9/2.2**, zak 10.8/1.5, Capablanca
+  15.8/2.6, Mate in One 19.0/2.0. Our older versions (R1-56): 31.5/8.4 (V9.9-V9.11 alone:
+  25.0/6.4). **V9.13 already plays at top-ten accuracy**; what separates us now is
+  conversion, not blunders: we accept repetitions below +100 (R63, R64) while they play on.
+- **Lead from the study -- play on**: `cand_guard40` (V9.14 with REPETITION_GUARD_CP 100 -> 40)
+  vs Stockfish at 1k nodes on the pool book, halved clock, same seeds: **+19 =5 -0 (89.6%)
+  vs V9.14's +14 =9 -1 (77.1%)** -- four draws became wins, no new losses. The cost against
+  a stronger opponent is being measured on the 48-game 2k pool rung (seeds 920-923, V9.14
+  reference 77.1%). If it holds, V9.15 = V9.14 + guard 40.
