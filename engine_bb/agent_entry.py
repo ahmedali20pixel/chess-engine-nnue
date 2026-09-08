@@ -22,11 +22,13 @@ elif nn_eval_ext.available():
     network.select("ext")
 
 from bitboard.position import Position, warm_up  # noqa: E402
+from engine_bb import book  # noqa: E402
 from engine_bb.ordering import NO_MOVE  # noqa: E402
 from engine_bb.search import Searcher  # noqa: E402
+from engine_bb.tablebase import remember  # noqa: E402
 
 warm_up()  # compile the board's jitted paths inside the init budget
-print(f"eval: {network.describe()}", flush=True)
+print(f"eval: {network.describe()}; book: {len(book.BOOK)} positions", flush=True)
 
 
 def _compile_search_paths() -> None:
@@ -74,6 +76,15 @@ def _start_pondering(fen: str, our_move: str) -> None:
 
 def get_move(fen: str, time_left_ms: int) -> str:
     _stop_pondering()
+    book_move = book.lookup(fen)
+    if book_move is not None:
+        # Our own deeper analysis of this curated start position: play it at once and
+        # keep the game history the tablebase consults in step.
+        position = Position(fen)
+        remember(position)
+        remember(position, position.parse_uci(book_move))
+        print(f"book move={book_move}", flush=True)
+        return book_move
     move = _searcher.choose_move(fen, time_left_ms)
     try:
         _start_pondering(fen, move)
