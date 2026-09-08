@@ -2742,3 +2742,18 @@ king or its plausible castling destination, damped when queens are off).
   19.3 / 4.2% vs 5.8-13.5 / 0-2.1%**; endgame (>60) 10.8 / 2.2% vs 5.8-18.9 / 0-3.3%. The
   endgame is at par; the opening gap is what the book addresses; the middlegame is where
   we blunder two to four times as often as the leaders.
+
+### Round 70 (Sep 8, V9.14 live, Black vs AGS): loss -- and the time we never spend
+
+- Opening fine (9...Be7 is Stockfish's first choice; 10...b5 its second). Lost in the
+  middlegame: 17...f4 (-92), 18...bxa4 (-79), 20...a5 (-65), then **26...Kg8 (+165 -> -35)** at
+  depth 12 in 1.9 s with 63 s on the clock; 34 s were left unused at the end. The same
+  pattern in every recent game: 13-72 s unused (the 20 s reserve is never spent unless the
+  game passes move 60), while the middlegame moves that decide games get 2-3 s.
+- **Candidate `cand_time`**: reserve 20 s -> 8 s, moves-left 12/28 -> 10/24 (about +25% per
+  move in the middlegame, first move ~5 s). 48-game pool rung running on seeds 920-923.
+- **Candidate `cand_qchecks`** (direct-check quiets at the first quiescence ply): 48-game
+  rung running. Both run with the book build on all cores, so a **V9.15 reference rung on
+  the same seeds runs alongside** (`pool_rung_v915ref_*`): Stockfish at fixed nodes is
+  immune to machine load, our engines are not, so only a same-load comparison is fair.
+- Book build restarted with 8 workers, the 39 start positions dealt to us live first.
