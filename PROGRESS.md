@@ -2654,3 +2654,18 @@ king or its plausible castling destination, damped when queens are off).
   fewer draws, two fewer losses, on identical openings: the search change converts
   draws into wins against the strong opponent. Difference +9.4 points at about 7 points
   sigma. **V9.14 confirmed as the upload; rollback V9.13.**
+
+### Rounds 61-65 (Sep 8 2026, V9.13 live): W, D, D, D, W
+
+- R61 NajeebA (Black): won by mate in 78. R65 Thorp (White): won by mate in 51. Both clean.
+- R62 CheckmateGPT (White): drawn by insufficient material after 220 moves. Oracle d16:
+  +176 before 33.e4 (our 25th move; Qc2/Bd3 keep the bind, e4 -> +41) and +144 before 38.Qh8 (our 30th; Be4 -> +34).
+  Two conversion misses of ~130 cp each at depth 10, 1.8-2.0 s; then worse (-176 at move
+  50) and held. V9.14 at platform budget does not find either (Nh4 / Qh8): an eval issue,
+  not depth. Added to the loss corpus as round62_e4 / round62_qh8.
+- R63 Waterside (White): drawn by threefold in a rook ending. Never better than +46; worse
+  (-180) after 12.Nh4 / 14.h4 and held. The opponent sat on 2 s from move 42 and moved
+  instantly; the repetition guard (needs >= +100) rightly took the draw.
+- R64 TriggerFish (Black): drawn by threefold; +106 before 20...Bxb4 (-> +45), then level.
+- Init 28-33 s; 400-690k nps; first moves 3.6-4.6 s. No clock issue. Games played by
+  V9.13 (cap-500 banner); V9.14 frozen the same day.

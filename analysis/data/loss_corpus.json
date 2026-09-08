@@ -740,5 +740,29 @@
   "remaining_clock_ms": 49245,
   "pv_after_actual": [],
   "tablebase_applied": false
+ },
+ {
+  "round_name": "round62_e4",
+  "ply_index": 48,
+  "fen_before": "4r1k1/1pp5/2nq2pp/1r1p4/2bP4/2R1PN2/P2Q1PP1/1BR3K1 w - - 6 33",
+  "actual_move": "e3e4",
+  "stronger_alternative": "d2c2",
+  "oracle_score_actual_cp": 41,
+  "oracle_score_best_cp": 174,
+  "cp_loss": 133,
+  "remaining_clock_ms": 57200,
+  "note": "R62 vs CheckmateGPT (V9.13, White): +176 before 33.e4 (our 25th move); e4 released the bind; Qc2/Bd3 keep the attack. Conversion miss, drawn later by insufficient material after 220 moves."
+ },
+ {
+  "round_name": "round62_qh8",
+  "ply_index": 58,
+  "fen_before": "8/1pp2k2/2nqr1pQ/3r4/7R/5p2/P4PP1/1BR3K1 w - - 2 38",
+  "actual_move": "h6h8",
+  "stronger_alternative": "b1e4",
+  "oracle_score_actual_cp": 34,
+  "oracle_score_best_cp": 166,
+  "cp_loss": 132,
+  "remaining_clock_ms": 49700,
+  "note": "R62 vs CheckmateGPT: +144 before 38.Qh8 (our 30th move); Qh8 chased instead of Be4 (166). Second conversion miss of the game."
  }
 ]

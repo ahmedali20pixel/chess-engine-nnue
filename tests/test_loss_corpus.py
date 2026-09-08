@@ -85,6 +85,11 @@ FORBIDDEN = {
     "round57_a4": {"a5a4"},  # 35...a4 (d2)
     "round57_ke7": {"e8e7"},  # 36...Ke7 (d2)
     "round59_qb2": {"c1b2"},  # 39.Qb2 (Qe1), the one slip of a level game
+    # Round 62 (V9.13 as White, drawn after 220 moves): two conversion misses from
+    # +176 / +144 -- 33.e4 (Qc2 or Bd3 keep the bind) and 38.Qh8 (Be4). Under the
+    # 150 cp mining bar, listed because turning such positions into wins is the goal.
+    "round62_e4": {"e3e4"},
+    "round62_qh8": {"h6h8"},
 }
 # Live mistakes the python-chess engine still repeats at platform budget (the move only
 # changes at depth 5+) are marked with open_on_python_chess: the bitboard port reaches
@@ -286,6 +291,15 @@ class LiveLossCorpus(unittest.TestCase):
     def test_round59_qb2(self) -> None:
         """Repeated by V9.13; solved by V9.14's search (PVS + log-LMR, Sep 8 2026)."""
         self._check("round59_qb2")
+
+    # Round 62: conversion misses. V9.14 at platform budget plays Nh4 (not 33.e4) and
+    # repeats 38.Qh8; the second stays open until an eval that values the bind arrives.
+    def test_round62_e4(self) -> None:
+        self._check("round62_e4")
+
+    @unittest.expectedFailure
+    def test_round62_qh8(self) -> None:
+        self._check("round62_qh8")
 
     def test_round10_g5(self) -> None:
         self._check("round10_stocked")
