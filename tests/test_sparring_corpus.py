@@ -90,7 +90,7 @@ KNOWN_OPEN: set[str] = {
     # three at platform budget. 2400_004 and v98_005 avoid the move at the full local
     # budget (one depth away); 5k_003 and s920_001 repeat at either budget.
     "gauntlet92_pgn_2400_004",
-    "sp5k_v98_pgn_003",
+    # sp5k_v98_pgn_003: reopened by V9.14, solved again on the V9.16 tree (Sep 9 2026).
     "sp2k_real_v98_pgn_005",
     "pool_rung_v911_s920_pgn_001",
 }
