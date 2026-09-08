@@ -162,8 +162,6 @@ def negamax(
                 return tt_score
 
     in_check = core.in_check(state)
-    if tt_move == 0 and depth >= 4 and not in_check:
-        depth -= 1  # internal iterative reduction: no table move, so a cheaper first pass
     w1t = weights[0]
     static = 0
     have_static = False
@@ -193,7 +191,7 @@ def negamax(
         and not core.last_was_null(state, undo)
         and core.non_pawn_material(state, int(state[12])) > 0
     ):
-        null_reduction = 3 + depth // 4  # deeper base reduction, growing with depth
+        null_reduction = NULL_MOVE_REDUCTION + (1 if depth >= NULL_MOVE_DEEP_DEPTH else 0)
         core.make_null(state, undo)
         null_score = -negamax(
             state, undo, acc, acc_stack, depth - 1 - null_reduction, -beta, -beta + 1,

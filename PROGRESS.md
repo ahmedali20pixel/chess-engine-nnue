@@ -2624,3 +2624,12 @@ king or its plausible castling destination, damped when queens are off).
   arena runs on for information). Both versions get 24 more rung games on seeds 922/923
   under the same load before a decision; the rung, not the mirror, is the gate for what
   the platform's strong opponents see.
+- **Depth pack REJECTED on the 48-game pool rung.** Seeds 920-923, 48 games each under the
+  same load: depth pack +20 =20 -8 (62.5%) vs V9.14 +30 =14 -4 (77.1%); on the fresh seeds
+  alone 62.5% vs 72.9%. Against V9.14 itself it was +7 (48 halved) and +12.5 (24 real
+  clock, undefeated), and it solved 9 corpus cases for 2 -- but against the strong
+  opponent it is clearly worse, and that is what the platform's top bots are. Reverted
+  (`engine_bb/negamax_nb.py` back to V9.14; live tree == `v914_baseline`). Lesson, now
+  seen twice (512 net, depth pack): self-play gains and rung gains diverge; the pool
+  rung is the gate for every candidate. Next: IIR alone on the rung (the null-move
+  change is the likelier culprit: R = 3 + depth // 4 prunes more where Stockfish punishes).
