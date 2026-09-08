@@ -2791,3 +2791,7 @@ king or its plausible castling destination, damped when queens are off).
   avoids 14/31 with 132 cp. Its chain (arena vs V9.15, rungs) runs to completion for the
   record, but the evaluation ceiling of the 770-input net (val mae 174-176 on every data
   recipe tried: own games, endgames, cap 800, buckets) is the limit, not the data.
+- **Endgame net chain (light load)**: arena vs V9.15 +7 =14 -3 (58.3%/24); GM rung +12 =10 -2
+  (70.8% vs 62.5%); **pool rung seeds 920/921 +17 =6 -1 (83.3%) vs V9.14's 81.3%** on the same
+  seeds. Mildly positive on every instrument despite the neutral replay; extended to seeds
+  922/923 for the 48-game decision (reference 77.1%). If it holds: V9.17 = V9.16 + this net.
