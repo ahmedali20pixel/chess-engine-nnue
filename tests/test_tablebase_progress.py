@@ -103,7 +103,8 @@ class PawnlessWinNoRepetition(unittest.TestCase):
     def test_round69_kqb_vs_k_mates(self) -> None:
         from engine import tablebase as tb
 
-        if tb._tablebase is None:
+        tablebase = tb._tablebase
+        if tablebase is None:
             self.skipTest("tablebases not present")
         board = chess.Board("8/8/8/2K5/2b5/6k1/8/7q b - - 5 78")  # after 78.Kc5 live
 
@@ -111,7 +112,7 @@ class PawnlessWinNoRepetition(unittest.TestCase):
             best, best_dtz = None, -2
             for mv in b.legal_moves:
                 b.push(mv)
-                dtz = -1 if b.is_checkmate() else abs(tb._tablebase.probe_dtz(b))
+                dtz = -1 if b.is_checkmate() else abs(tablebase.probe_dtz(b))
                 b.pop()
                 if dtz > best_dtz:
                     best, best_dtz = mv, dtz
