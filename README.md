@@ -156,5 +156,5 @@ The harness, the baselines and the project scaffolding derive from the competiti
 licence. The engine, the evaluation network, the training pipeline, the analysis tooling and the
 tests are my own work. The project is MIT licensed; see [LICENSE](LICENSE).
 
-Development was carried out with [Claude Code](https://claude.com/claude-code) as a pair programmer,
-which accounts for the co-author trailers in the commit history.
+Development was carried out with [Claude Code](https://claude.com/claude-code) acting as a pair
+programmer.

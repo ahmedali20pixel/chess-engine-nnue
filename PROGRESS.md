@@ -1,10 +1,16 @@
 # Progress log
 
-Status snapshot for AI Chessathon starter fork. Written so a fresh session with no
-memory of prior work can pick up exactly where this left off. Competition context:
-rated rounds run hourly Sep 4-11 (08:00-22:00), 6 uploads/day (latest valid one plays),
-13-round Swiss on Sep 11 with a **locked** build selects finalists for the Sep 12 London
-final. This is a week-long iteration window, not a single deadline.
+A chronological engineering log for the AI Chessathon engine, recording each version,
+the measurements supporting every release, and each rejected candidate together with the
+figures that ruled it out. Entries are appended in order, so the earlier sections describe
+earlier builds and the architecture they discuss has in places been superseded; the README
+describes the engine as submitted.
+
+Competition context: rated rounds ran hourly from 4 to 11 September, between 08:00 and
+22:00, with six uploads permitted each day, of which the latest valid upload plays. A
+thirteen-round Swiss on 11 September, contested with a **locked** build, selected the
+finalists for the London final on 12 September. The schedule therefore allowed a week of
+iteration under continuous measurement.
 
 ## What agent.py actually is right now
 
