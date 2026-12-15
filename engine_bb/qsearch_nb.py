@@ -1,11 +1,13 @@
-"""Quiescence search compiled with numba. Exactly the semantics of Searcher._quiescence
-in search.py -- in check: every legal evasion, captures first by SEE; otherwise stand
-pat on the accumulator eval, captures only, skipping SEE-losing captures and captures
-that cannot reach alpha even with a DELTA_MARGIN of slack, promotions always kept and
-searched first -- so node counts and scores are unchanged. Quiescence is about two
-thirds of all nodes, and running it without a Python frame per node is where the port
-gets its next multiple. The clock is checked by the Python caller between calls; a
-single quiescence subtree is a few thousand nodes at most."""
+"""Quiescence search compiled with numba, reproducing the semantics of
+Searcher._quiescence in search.py exactly, so that node counts and scores are unchanged.
+In check it searches every legal evasion, with captures ordered first by static exchange
+evaluation. Otherwise it stands pat on the accumulator evaluation and searches captures
+alone, discarding those that lose material by static exchange evaluation and those unable
+to reach alpha even with a margin of DELTA_MARGIN; promotions are retained in all cases
+and searched first. Quiescence accounts for approximately two thirds of all nodes, and
+evaluating it without a Python frame for each node accounts for much of the compiled
+engine's advantage. The clock is examined by the Python caller between calls, a single
+quiescence subtree amounting to a few thousand nodes at most."""
 
 from __future__ import annotations
 

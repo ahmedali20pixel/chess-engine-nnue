@@ -1,7 +1,8 @@
-"""Move ordering done in one compiled call. Same policy as ordering.py -- TT move,
-captures by SEE (descending), killers, the rest in generation order -- expressed as a
-sort key per move plus a stable sort, so the Python search loop no longer touches each
-move several times just to decide where it goes."""
+"""Move ordering performed in a single compiled call. The policy follows ordering.py:
+the transposition-table move, then captures by static exchange evaluation in descending
+order, then the killers, then the remainder in generation order. It is expressed as a sort
+key for each move followed by a stable sort, so that the Python search loop no longer
+inspects each move repeatedly in order to place it."""
 
 from __future__ import annotations
 

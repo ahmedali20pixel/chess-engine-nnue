@@ -1,13 +1,14 @@
-"""The V7 search (engine/search.py) ported onto the numba bitboard core: iterative
-deepening, root principal-variation search with aspiration windows, alpha-beta with a
-transposition table, null-move pruning, check extensions, quiescence with SEE and
-delta pruning, killer ordering, the game-history repetition guard, and the pondering
-stop flag. Decision logic is unchanged on purpose -- the port is judged first by
-returning the same move and score as engine/search.py at every fixed depth, then by
-how much deeper it gets in the same time.
+"""The V7 search (engine/search.py) ported onto the numba bitboard core, comprising
+iterative deepening, root principal variation search with aspiration windows, alpha-beta
+with a transposition table, null-move pruning, check extensions, quiescence with static
+exchange evaluation and delta pruning, killer ordering, the game-history repetition guard,
+and the pondering stop flag. The decision logic is deliberately unchanged: the port is
+assessed first by its returning the same move and score as engine/search.py at every fixed
+depth, and thereafter by the additional depth it attains in equal time.
 
-Positions are bitboard.position.Position objects; moves are ints (see bitboard/core.py).
-python-chess appears only at get_move's FEN parse and inside the tablebase bridge."""
+Positions are bitboard.position.Position objects and moves are integers, as described in
+bitboard/core.py. python-chess appears only at the FEN parse within get_move and inside
+the tablebase bridge."""
 
 from __future__ import annotations
 

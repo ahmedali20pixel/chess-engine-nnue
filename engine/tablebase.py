@@ -1,20 +1,21 @@
-"""Syzygy endgame tablebase lookup. When the current position has few enough pieces to
-be covered, the correct move is looked up directly instead of searched or evaluated --
-provably correct, not a heuristic. The full 5-piece set runs ~940 MiB, far past the 50 MB
-cap, so this ships the complete 3-4-piece set (~4.1 MiB) plus KRPvKR specifically
-(~32.7 MiB more, ~36.8 MiB total) -- rook-and-pawn vs rook is the single most common
-endgame structure in practical chess and one shallow search + a noisy eval are prone to
-misplaying (drawing a technically winning position, or losing a technically drawn one).
-Files live in syzygy/ at the repo root (shipped in the zip, see the Makefile's
-`--include syzygy`) and are otherwise unrelated to anything else here.
+"""Syzygy endgame tablebase lookup. Where the position holds few enough pieces to be
+covered, the correct move is retrieved directly rather than searched for, which yields a
+provably correct result. The complete five-piece set occupies some 940 MiB and so far
+exceeds the 50 MB submission limit; this ships the complete three- and four-piece set,
+about 4.1 MiB, together with rook and pawn against rook, a further 32.7 MiB, giving
+approximately 36.8 MiB in total. Rook and pawn against rook is the most common endgame
+structure in practical play, and a shallow search guided by an imprecise evaluation is
+liable to misplay it in either direction, surrendering a theoretical win or conceding a
+theoretical draw. The files reside in syzygy/ at the repository root and are included in
+the archive by the Makefile's `--include syzygy`.
 
-Probing a 5-piece position outside KRPvKR (some other material combination) fails
-cleanly: python-chess raises KeyError for a missing table, and probe_move below then
-returns None for the whole position, so an uncovered 5-piece position falls through to
-the normal search exactly like any 6+-piece position does. (It used to skip only the
-failing move and choose among the rest, which in KPPvKR picked the one move whose
-capture reply reduced to a shipped table -- the move that hung the rook. Round 40.)
-"""
+A five-piece position of any other material combination fails cleanly. python-chess
+raises KeyError where a table is absent, upon which probe_move returns None for the
+position as a whole, so that it falls through to the normal search in the same manner as
+a position of six pieces or more. An earlier implementation skipped only the failing move
+and selected among the remainder; in a king and two pawns against rook ending this chose
+the single move whose capture reply reduced to a table that was present, thereby
+surrendering the rook (round 40)."""
 
 from pathlib import Path
 
@@ -44,26 +45,29 @@ def remember(board: chess.Board) -> None:
 
 
 def probe_move(board: chess.Board) -> chess.Move | None:
-    """The provably correct move from the tablebase, or None if this position isn't
-    covered (too many pieces, or no table for this exact material split) or the
-    tablebase failed to load. Callers fall back to the normal search on None.
+    """The provably correct move from the tablebase, or None where the position is not
+    covered, whether through holding too many pieces or through lacking a table for its
+    exact material split, and None also where the tablebase failed to load. Callers fall
+    back to the normal search upon None.
 
-    Picks the move that maximises WDL for us first (win > cursed win > draw > blessed
-    loss > loss). Among WDL ties, prefers a zeroing move (a pawn move or a capture) and
-    only then the smallest DTZ. The zeroing preference is not cosmetic: Syzygy DTZ is
-    the distance to the *next zeroing move*, so in a pawn ending every move that keeps
-    the win -- a king shuffle as much as the pawn push that actually wins -- can carry
-    the identical DTZ, and a tie broken by generation order (king moves first) chose
-    the shuffle every time, until threefold repetition turned K+2P vs K into a draw in
-    a real game. A zeroing move can never repeat a position and resets the 50-move
-    counter, so preferring one whenever it keeps the WDL is exactly "make progress".
-    In pawnless endings there is no zeroing move to prefer and DTZ is informative, so
-    behaviour there is unchanged. Among WDL-equal, non-zeroing moves, a move that
-    leaves the opponent a capture is ranked below one that does not (see the comment in
-    the loop): DTZ alone rewards sacrifices. A move that repeats a position already
-    seen in this game ranks below any move of the same WDL that does not, and when
-    every winning move repeats, None is returned so the search (which finds mates in
-    these endings) takes over rather than shuffle into a threefold.
+    The move selected is the one maximising WDL for the side to move (win > cursed win >
+    draw > blessed loss > loss). Among moves of equal WDL a zeroing move, meaning a pawn
+    move or a capture, is preferred, and only thereafter the smallest DTZ. That preference
+    is material to correctness. Syzygy DTZ measures the distance to the *next zeroing
+    move*, so in a pawn ending every move preserving the win, a king shuffle as readily as
+    the pawn advance that actually wins, may carry an identical DTZ; a tie broken by
+    generation order, which places king moves first, selected the shuffle on every
+    occasion, until threefold repetition drew a won king and two pawns against king in a
+    rated game. A zeroing move can never repeat a position and resets the fifty-move
+    counter, so preferring one wherever it preserves the WDL constitutes progress by
+    definition. In pawnless endings no zeroing move is available to prefer and DTZ is
+    informative, so behaviour there is unchanged. Among moves of equal WDL that are not
+    zeroing, one leaving the opponent a capture ranks below one that does not, since DTZ
+    considered alone rewards sacrifices (see the comment within the loop). A move repeating
+    a position already seen in the game ranks below any move of the same WDL that does not,
+    and where every winning move repeats, None is returned so that the search, which
+    locates mates in such endings, assumes control instead of shuffling into a threefold
+    repetition.
     """
     if _tablebase is None or chess.popcount(board.occupied) > _MAX_PIECES:
         return None

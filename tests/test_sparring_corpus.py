@@ -1,12 +1,13 @@
-"""Regression corpus from Stockfish sparring losses (capped UCI_Elo, real clock, GM
-opening book; see PROGRESS.md "Stockfish placement"). Each case is the FIRST move of a
-lost game where our decision cost >= 150cp by Stockfish depth 18, replayed here at an
-estimated remaining clock with the platform slowdown applied, exactly like the live
-corpus. The bar is the same: do not repeat the move that lost. Cases the current build
-still repeats are listed in KNOWN_OPEN and reported as expected failures, so a fix
-shows up as an unexpected success and a regression as a failure.
+"""Regression corpus drawn from losses against Stockfish in sparring matches (capped
+UCI_Elo, tournament clock, grandmaster opening book; see PROGRESS.md, "Stockfish
+placement"). Each case is the first move of a lost game at which the engine's decision cost
+150 centipawns or more by Stockfish's assessment at depth 18, replayed at an estimated
+remaining clock with the platform's slowdown applied, as in the live corpus. The
+requirement in each case is that the losing move is never played again. Cases the current
+build continues to repeat are listed in KNOWN_OPEN and reported as expected failures, so
+that a correction registers as an unexpected success and a regression as a failure.
 
-Data: analysis/data/sparring_corpus.json (scratchpad mine_sparring.py writes it)."""
+Data: analysis/data/sparring_corpus.json."""
 
 import json
 import unittest

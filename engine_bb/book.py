@@ -1,14 +1,16 @@
-"""Opening book built from this engine's own deep analysis of the platform's curated
-start positions (analysis/pool: the crawled set of 308 start FENs; every live game
-since round 48 began from one of them). Each entry is the move our own search chose
-with a long think (about 20 s, depth 16-18 on the build machine, against the 11-13 it
-reaches live), for the side to move at a start position and for our reply to the
-opponent's three most plausible first moves there. No other engine contributed.
+"""Opening book derived from this engine's own deep analysis of the platform's curated
+starting positions, namely the crawled set of 308 start FENs, each of which opened at
+least one rated game from round 48 onwards. Every entry records the move the engine's own
+search selected under a long think of approximately twenty seconds, reaching depth 16 to
+18 on the build machine against the 11 to 13 available during play. The entries cover the
+side to move at each starting position, together with the reply to each of the opponent's
+three most plausible first moves. No other engine contributed to its construction.
 
-The book is a plain JSON object {fen_key: uci} in weights/opening_book.json, where
-fen_key is the FEN without its move counters. A hit returns instantly, which also banks
-the four seconds the first move would have taken. A miss, an illegal entry, or a missing
-file all fall through to the normal search."""
+The book is stored as a JSON object of the form {fen_key: uci} in
+weights/opening_book.json, where fen_key is the FEN with its move counters removed. A
+retrieval returns immediately and preserves the four seconds the first move would
+otherwise have consumed. Where the position is absent, the entry illegal or the file
+missing, control passes to the normal search."""
 
 from __future__ import annotations
 

@@ -1,8 +1,9 @@
-"""The tablebase move must make progress, not just keep the win. In pawn endings Syzygy
-DTZ ties across every winning move (it measures to the next zeroing move), and a tie
-broken by generation order picked a king shuffle until threefold repetition drew a won
-K+2P vs K in a real game (PROGRESS.md, "draw audit"). These pin the fix.
-"""
+"""A tablebase move must advance the position towards mate. Preserving the theoretical
+result alone is insufficient, since in pawn endings Syzygy DTZ is tied across every
+winning move, measuring as it does the distance to the next zeroing move, and a tie broken
+by generation order selected a king shuffle until threefold repetition drew a won king and
+two pawns against king in a rated game (PROGRESS.md, "draw audit"). These tests establish
+the corrected behaviour."""
 
 import unittest
 

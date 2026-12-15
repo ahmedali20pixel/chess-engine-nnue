@@ -1,25 +1,25 @@
-"""NNUE-style accumulator for the network's first layer. The first layer's input is
-the 768 piece-square bits, so its pre-activation is a sum of at most 32 weight columns;
-a move changes at most four of those (moved piece from/to, a capture, a castling rook or
-a promotion), so the sum is kept on the position and updated with a handful of column
-adds and subtracts per make, and restored from a per-ply copy on unmake.
+"""NNUE-style accumulator for the network's first layer. The layer's input is the 768
+piece-square bits, so its pre-activation is a sum of at most 32 weight columns, of which a
+move alters at most four: the moved piece's origin and destination, a capture, and a
+castling rook or a promotion. The sum is therefore held on the position and updated with a
+small number of column additions and subtractions for each make.
 
-Accumulation is in float32 (the weights' own precision): push adds and subtracts
-the changed rows, pop reverses them from the move recorded in the undo stack, so
-no per-ply copy of the vector is made and the forward pass reads it without
-conversion. Drift from float32 reassociation is far below a centipawn over a
-search (the accumulator is rebuilt from scratch at every root). The side-to-move
-and material columns are not piece-square terms and are applied at evaluation
-time.
+Accumulation is carried out in float32, the precision of the weights themselves. push adds
+and subtracts the affected rows, and pop reverses them from the move recorded in the undo
+stack, so that no per-ply copy of the vector is taken and the forward pass reads it
+without conversion. Drift arising from float32 reassociation remains far below one
+centipawn over a search, the accumulator being rebuilt from the position at every root.
+The side-to-move and material columns fall outside the piece-square set and are applied at
+evaluation time.
 
 King-bucketed tables (training/train_sparse.py --king-buckets) replicate the 768
-piece-square rows once per bucket of the viewing side's king square, so a view is
-read from the block chosen by its own king: view 0 by White's king, the mirrored
-view 1 by Black's king mirrored. Such a table is [buckets*768 rows, stm, material,
-bias]. A king move can change the mover's bucket, so push saves the accumulator on
-acc_stack for king moves and rebuilds it from the table; pop restores the copy. Every
-other move is the usual four-row update. Plain tables (768 rows) never touch the
-stack, so the shipped net's behaviour is unchanged."""
+piece-square rows once for each bucket of the viewing side's king square, so that a view is
+read from the block selected by its own king: view 0 by White's king, and the mirrored view
+1 by Black's king mirrored. Such a table takes the form [buckets*768 rows, stm, material,
+bias]. Since a king move may alter the mover's bucket, push stores the accumulator on
+acc_stack for king moves and rebuilds it from the table, and pop restores that copy; every
+other move takes the usual four-row update. Plain tables of 768 rows never touch the stack,
+leaving the behaviour of the submitted network unchanged."""
 
 from __future__ import annotations
 
